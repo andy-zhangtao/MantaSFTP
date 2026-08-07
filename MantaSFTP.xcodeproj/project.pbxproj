@@ -17,11 +17,13 @@
 		2993DEAA1153A6444FAADCDD /* MainView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 09E0CF40291F9F563D06EDE6 /* MainView.swift */; };
 		2A35E39D39C5481B03C27C73 /* ResumeTokenTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 10B865F7E0BA8A5907173C33 /* ResumeTokenTests.swift */; };
 		346254D1F6F3E719E1DA2678 /* ConnectionProfilePersistenceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB322552BA6B581655EC328D /* ConnectionProfilePersistenceTests.swift */; };
+		37AF5C4A51BA320DA1D48506 /* Sparkle in Frameworks */ = {isa = PBXBuildFile; productRef = 353298463FE9053028B43C19 /* Sparkle */; };
 		3F0C72214E06AE6679F6A4E2 /* SSHSessionPoolTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BA00BA269DC3D30AF409BB28 /* SSHSessionPoolTests.swift */; };
 		437A3079B64460FA9673EB2B /* TransferJob.swift in Sources */ = {isa = PBXBuildFile; fileRef = 28A899E0501B87934191EAD1 /* TransferJob.swift */; };
 		457BB1F1C1E47F257A7E163D /* BrowserView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 002FD81408FCFADCA67DA34A /* BrowserView.swift */; };
 		4D93E629CD6EAED7A6CF5C2C /* Animations.swift in Sources */ = {isa = PBXBuildFile; fileRef = AF427D2A5FBBE2B5A47D2565 /* Animations.swift */; };
 		5093B40CA67A79F09D96A52C /* ProgressSamplerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 095E6A1D3628686BE6F93651 /* ProgressSamplerTests.swift */; };
+		5D0042473B387215FC59E1DD /* libssh2.xcframework in Resources */ = {isa = PBXBuildFile; fileRef = BE591B1BCBB31DA95FDB3957 /* libssh2.xcframework */; };
 		694C507FE5806154418CC804 /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEFED68E2328E4DFA29041CF /* Theme.swift */; };
 		6A21E6ADC5015030BB9EAE08 /* AppState.swift in Sources */ = {isa = PBXBuildFile; fileRef = D5DD77F0059F0D60C905C771 /* AppState.swift */; };
 		72037C67063D15F43063C8DE /* BrowserViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7730605EAADC305C0297F65D /* BrowserViewModel.swift */; };
@@ -83,6 +85,7 @@
 		781625530F20C71BFD1AA517 /* TransferSchedulerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TransferSchedulerTests.swift; sourceTree = "<group>"; };
 		79D133003A78967BC014393B /* TransferScheduler.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TransferScheduler.swift; sourceTree = "<group>"; };
 		82050FF6AF5B46E1E1D93B5A /* MantaSFTPApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MantaSFTPApp.swift; sourceTree = "<group>"; };
+		8B13EFDDFCE18A90B1D56E8D /* MantaSFTP.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = MantaSFTP.entitlements; sourceTree = "<group>"; };
 		8E9E86955B9ED6F88429E89B /* MantaSFTP.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = MantaSFTP.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		906716CE72550D5D5E4074F5 /* SFTPPath.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SFTPPath.swift; sourceTree = "<group>"; };
 		91290B7DAAE6F12EB7E15DDD /* RemoteFilesystem.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RemoteFilesystem.swift; sourceTree = "<group>"; };
@@ -95,16 +98,29 @@
 		AF427D2A5FBBE2B5A47D2565 /* Animations.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Animations.swift; sourceTree = "<group>"; };
 		AFA8962CB1FB4D2B4BFEF258 /* .gitkeep */ = {isa = PBXFileReference; path = .gitkeep; sourceTree = "<group>"; };
 		BA00BA269DC3D30AF409BB28 /* SSHSessionPoolTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SSHSessionPoolTests.swift; sourceTree = "<group>"; };
+		BE591B1BCBB31DA95FDB3957 /* libssh2.xcframework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.xcframework; path = libssh2.xcframework; sourceTree = "<group>"; };
 		C982B89B5014CBC9076C55C0 /* .gitkeep */ = {isa = PBXFileReference; path = .gitkeep; sourceTree = "<group>"; };
 		D5DD77F0059F0D60C905C771 /* AppState.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppState.swift; sourceTree = "<group>"; };
 		D96DD52852ED51EC8DEC8B41 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		E05E1CA96B81B9C2760F41BA /* ResumeToken.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ResumeToken.swift; sourceTree = "<group>"; };
 		E1117106BEB6C04699563E51 /* Credentials.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Credentials.swift; sourceTree = "<group>"; };
+		E92D61254167B9105C8AC682 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		EC7BC525D2FB5BB669E22193 /* RemoteEntry.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RemoteEntry.swift; sourceTree = "<group>"; };
 		F0C5DF1B7EF35ACCF7A9736A /* TransferQueue.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TransferQueue.swift; sourceTree = "<group>"; };
 		F40EF90DA2AE4F40B7777E97 /* SFTPAttributes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SFTPAttributes.swift; sourceTree = "<group>"; };
 		FEFED68E2328E4DFA29041CF /* Theme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Theme.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		A12C30576324BB387959FA19 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				37AF5C4A51BA320DA1D48506 /* Sparkle in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
 		07AB2864F7E16F4D4CFD59A4 /* Connections */ = {
@@ -142,6 +158,8 @@
 		3679FB5D52533FA1D70D49CB /* MantaSFTP */ = {
 			isa = PBXGroup;
 			children = (
+				E92D61254167B9105C8AC682 /* Info.plist */,
+				8B13EFDDFCE18A90B1D56E8D /* MantaSFTP.entitlements */,
 				5650CD249B7B7C155D9C1802 /* App */,
 				DA46A27C12DEAB969225149B /* Core */,
 				6E0646A245DF20FBEBFC89CB /* Features */,
@@ -179,6 +197,7 @@
 			isa = PBXGroup;
 			children = (
 				AFA8962CB1FB4D2B4BFEF258 /* .gitkeep */,
+				BE591B1BCBB31DA95FDB3957 /* libssh2.xcframework */,
 			);
 			path = Vendor;
 			sourceTree = "<group>";
@@ -302,6 +321,7 @@
 			buildPhases = (
 				B50B6098794866F3FB694AD6 /* Sources */,
 				C679E8BF23302ED7D3EE3B74 /* Resources */,
+				A12C30576324BB387959FA19 /* Frameworks */,
 			);
 			buildRules = (
 			);
@@ -309,6 +329,7 @@
 			);
 			name = MantaSFTP;
 			packageProductDependencies = (
+				353298463FE9053028B43C19 /* Sparkle */,
 			);
 			productName = MantaSFTP;
 			productReference = 8E9E86955B9ED6F88429E89B /* MantaSFTP.app */;
@@ -341,6 +362,9 @@
 				BuildIndependentTargetsInParallel = YES;
 				LastUpgradeCheck = 1430;
 				TargetAttributes = {
+					BE52953A8E3C31305EB49405 = {
+						DevelopmentTeam = N33BWHJDRQ;
+					};
 				};
 			};
 			buildConfigurationList = 200A0994FCDCD88049A0F9D2 /* Build configuration list for PBXProject "MantaSFTP" */;
@@ -353,6 +377,9 @@
 			);
 			mainGroup = DC0A0DDA94A6B59B80400602;
 			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+				F33B4198046C8FC3EC7884F0 /* XCRemoteSwiftPackageReference "Sparkle" */,
+			);
 			preferredProjectObjectVersion = 54;
 			projectDirPath = "";
 			projectRoot = "";
@@ -369,6 +396,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				801E3643B9605E9D4D6B7235 /* Assets.xcassets in Resources */,
+				5D0042473B387215FC59E1DD /* libssh2.xcframework in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -445,16 +473,13 @@
 				BUNDLE_LOADER = "$(TEST_HOST)";
 				COMBINE_HIDPI_IMAGES = YES;
 				GENERATE_INFOPLIST_FILE = YES;
-				HEADER_SEARCH_PATHS = /opt/homebrew/opt/libssh2/include;
+				HEADER_SEARCH_PATHS = "$(SRCROOT)/MantaSFTP/Vendor/libssh2.xcframework/macos-arm64_x86_64/Headers";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/../Frameworks",
 					"@loader_path/../Frameworks",
 				);
-				LIBRARY_SEARCH_PATHS = (
-					/opt/homebrew/opt/libssh2/lib,
-					"/opt/homebrew/opt/openssl@3/lib",
-				);
+				LIBRARY_SEARCH_PATHS = "$(SRCROOT)/MantaSFTP/Vendor/libssh2.xcframework/macos-arm64_x86_64";
 				OTHER_LDFLAGS = "-lssh2 -lssl -lcrypto -lz";
 				PRODUCT_NAME = MantaSFTPTests;
 				SDKROOT = macosx;
@@ -467,19 +492,21 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = "$(SRCROOT)/MantaSFTP/MantaSFTP.entitlements";
+				CODE_SIGN_IDENTITY = "-";
+				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
-				DEFINES_MODULE = YES;
-				ENABLE_APP_SANDBOX = NO;
-				GENERATE_INFOPLIST_FILE = YES;
-				HEADER_SEARCH_PATHS = /opt/homebrew/opt/libssh2/include;
+				DEVELOPMENT_TEAM = N33BWHJDRQ;
+				ENABLE_APP_SANDBOX = YES;
+				ENABLE_HARDENED_RUNTIME = YES;
+				GENERATE_INFOPLIST_FILE = NO;
+				HEADER_SEARCH_PATHS = "$(SRCROOT)/MantaSFTP/Vendor/libssh2.xcframework/macos-arm64_x86_64/Headers";
+				INFOPLIST_FILE = MantaSFTP/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/../Frameworks",
 				);
-				LIBRARY_SEARCH_PATHS = (
-					/opt/homebrew/opt/libssh2/lib,
-					"/opt/homebrew/opt/openssl@3/lib",
-				);
+				LIBRARY_SEARCH_PATHS = "$(SRCROOT)/MantaSFTP/Vendor/libssh2.xcframework/macos-arm64_x86_64";
 				OTHER_LDFLAGS = "-lssh2 -lssl -lcrypto -lz";
 				PRODUCT_NAME = MantaSFTP;
 				SDKROOT = macosx;
@@ -556,19 +583,21 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = "$(SRCROOT)/MantaSFTP/MantaSFTP.entitlements";
+				CODE_SIGN_IDENTITY = "Developer ID Application";
+				CODE_SIGN_STYLE = Manual;
 				COMBINE_HIDPI_IMAGES = YES;
-				DEFINES_MODULE = YES;
-				ENABLE_APP_SANDBOX = NO;
-				GENERATE_INFOPLIST_FILE = YES;
-				HEADER_SEARCH_PATHS = /opt/homebrew/opt/libssh2/include;
+				DEVELOPMENT_TEAM = N33BWHJDRQ;
+				ENABLE_APP_SANDBOX = YES;
+				ENABLE_HARDENED_RUNTIME = YES;
+				GENERATE_INFOPLIST_FILE = NO;
+				HEADER_SEARCH_PATHS = "$(SRCROOT)/MantaSFTP/Vendor/libssh2.xcframework/macos-arm64_x86_64/Headers";
+				INFOPLIST_FILE = MantaSFTP/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/../Frameworks",
 				);
-				LIBRARY_SEARCH_PATHS = (
-					/opt/homebrew/opt/libssh2/lib,
-					"/opt/homebrew/opt/openssl@3/lib",
-				);
+				LIBRARY_SEARCH_PATHS = "$(SRCROOT)/MantaSFTP/Vendor/libssh2.xcframework/macos-arm64_x86_64";
 				OTHER_LDFLAGS = "-lssh2 -lssl -lcrypto -lz";
 				PRODUCT_NAME = MantaSFTP;
 				SDKROOT = macosx;
@@ -640,16 +669,13 @@
 				BUNDLE_LOADER = "$(TEST_HOST)";
 				COMBINE_HIDPI_IMAGES = YES;
 				GENERATE_INFOPLIST_FILE = YES;
-				HEADER_SEARCH_PATHS = /opt/homebrew/opt/libssh2/include;
+				HEADER_SEARCH_PATHS = "$(SRCROOT)/MantaSFTP/Vendor/libssh2.xcframework/macos-arm64_x86_64/Headers";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/../Frameworks",
 					"@loader_path/../Frameworks",
 				);
-				LIBRARY_SEARCH_PATHS = (
-					/opt/homebrew/opt/libssh2/lib,
-					"/opt/homebrew/opt/openssl@3/lib",
-				);
+				LIBRARY_SEARCH_PATHS = "$(SRCROOT)/MantaSFTP/Vendor/libssh2.xcframework/macos-arm64_x86_64";
 				OTHER_LDFLAGS = "-lssh2 -lssl -lcrypto -lz";
 				PRODUCT_NAME = MantaSFTPTests;
 				SDKROOT = macosx;
@@ -689,6 +715,25 @@
 			defaultConfigurationName = Debug;
 		};
 /* End XCConfigurationList section */
+
+/* Begin XCRemoteSwiftPackageReference section */
+		F33B4198046C8FC3EC7884F0 /* XCRemoteSwiftPackageReference "Sparkle" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/sparkle-project/Sparkle.git";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 2.6.0;
+			};
+		};
+/* End XCRemoteSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		353298463FE9053028B43C19 /* Sparkle */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = F33B4198046C8FC3EC7884F0 /* XCRemoteSwiftPackageReference "Sparkle" */;
+			productName = Sparkle;
+		};
+/* End XCSwiftPackageProductDependency section */
 	};
 	rootObject = ABC1405607A7C87D2D7F7D68 /* Project object */;
 }

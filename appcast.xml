@@ -1,0 +1,31 @@
+<?xml version="1.0" standalone="yes"?>
+<rss xmlns:sparkle="http://www.andymatuschak.org/xml-namespaces/sparkle" version="2.0">
+    <channel>
+        <title>MantaSFTP</title>
+        <item>
+            <title>Version 0.1.0</title>
+            <pubDate>Wed, 07 Aug 2026 00:00:00 +0000</pubDate>
+            <sparkle:version>1</sparkle:version>
+            <sparkle:shortVersionString>0.1.0</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
+            <description><![CDATA[
+                <h2>MantaSFTP 0.1.0 — 首个发布版本</h2>
+                <ul>
+                    <li>SFTP 浏览、上传、下载</li>
+                    <li>断点续传(mtime:size 乐观锁)</li>
+                    <li>暂停/恢复/取消传输</li>
+                    <li>拖拽上传</li>
+                    <li>Keychain 密码存储</li>
+                    <li>Host key 校验</li>
+                    <li>Sparkle 自动更新</li>
+                </ul>
+            ]]></description>
+            <!-- 发布后替换为实际下载 URL 和签名 -->
+            <enclosure
+                url="https://github.com/andy-zhangtao/MantaSFTP/releases/download/v0.1.0/MantaSFTP-0.1.0.zip"
+                sparkle:edSignature=""
+                length="0"
+                type="application/octet-stream" />
+        </item>
+    </channel>
+</rss>

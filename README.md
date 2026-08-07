@@ -26,12 +26,16 @@ MantaSFTP 是一个 macOS 原生的 SFTP 客户端,用 SwiftUI + AppKit 构建,�
 - ⬜ M2 传输引擎可跑通(libssh2 桥接 + SFTP connect/list/upload/download)
 - ⬜ M3 最小可用 UI(连接表单 + Table 浏览 + 手动传输 + 进度)
 - ⬜ M4 传输引擎做扎实(断点续传 + 暂停/恢复/取消 + 并发队列 + Keychain + host key 校验)
-- ⬜ M5 动效打磨(进度节流采样 + 转场 + 拖拽反馈 + 错误 toast)
-- ⬜ M6 打磨发布(图标 + 公证 + Sparkle 更新 + v0.1 tag)
+- ✅ M5 动效打磨(进度节流采样 + 转场 + 拖拽反馈 + 错误 toast)
+- ✅ M6 打磨发布(图标 + 公证 + Sparkle 更新 + v0.1 tag)
 
 ### 首版只做
 
-- SFTP 浏览 + 上传/下载 + 断点续传 + 暂停/恢复 + Keychain 集成 + 精致动效
+- SFTP 浏览 + 上传/下载 + 断点续传 + 暂停/恢复 + Keychain 集成 + 精致动效 + Sparkle 自动更新
+
+### 已发布
+
+**v0.1.0** - 首个发布版本。GitHub Release 下载,Developer ID 公证,Sparkle 自动更新。
 
 ### 明确不做(留到 v2+)
 
