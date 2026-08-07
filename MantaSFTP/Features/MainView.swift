@@ -6,7 +6,7 @@
 //  - 左:连接列表(ConnectionsView)
 //  - 右:文件浏览(BrowserView)
 //  - 底:传输面板(TransferPanelView,通过 safeAreaInset 常驻)
-//  - Host key 确认弹窗(首次连接/密钥不匹配时)
+//  - Host key 确认弹窗 + 错误 toast(Animations 统一曲线)
 //
 
 import SwiftUI
@@ -14,6 +14,7 @@ import SwiftUI
 struct MainView: View {
     @Environment(AppState.self) private var state
     @State private var hostKeyAlert: HostKeyAlertState?
+    @State private var dismissTask: Task<Void, Never>?
 
     var body: some View {
         NavigationSplitView {
@@ -36,13 +37,15 @@ struct MainView: View {
         .overlay(alignment: .top) {
             if let toast = state.errorToast {
                 ErrorToastView(message: toast.message) {
-                    state.errorToast = nil
+                    withAnimation(Animations.spring) {
+                        state.errorToast = nil
+                    }
                 }
-                .transition(.move(edge: .top).combined(with: .opacity))
+                .transition(Animations.toast)
                 .padding()
             }
         }
-        .animation(.easeInOut(duration: 0.2), value: state.errorToast)
+        .animation(Animations.spring, value: state.errorToast?.id)
         .alert("主机密钥确认", isPresented: Binding(
             get: { hostKeyAlert != nil },
             set: { if !$0 { hostKeyAlert = nil } }
@@ -67,6 +70,9 @@ struct MainView: View {
         .onAppear {
             setupHostKeyHandler()
         }
+        .onChange(of: state.errorToast?.id) { _, _ in
+            scheduleToastDismiss()
+        }
     }
 
     private func setupHostKeyHandler() {
@@ -81,13 +87,27 @@ struct MainView: View {
             }
         }
     }
+
+    /// 自动消失 toast,取消旧的 dismiss task 防竞态。
+    private func scheduleToastDismiss() {
+        dismissTask?.cancel()
+        guard state.errorToast != nil else { return }
+        dismissTask = Task {
+            try? await Task.sleep(nanoseconds: 3_000_000_000)
+            guard !Task.isCancelled else { return }
+            await MainActor.run {
+                withAnimation(Animations.spring) {
+                    state.errorToast = nil
+                }
+            }
+        }
+    }
 }
 
 private struct HostKeyAlertState {
     let host: String
     let fingerprint: String
     let isMismatch: Bool
-    var accept: Bool = false
     let continuation: CheckedContinuation<Bool, Never>?
 }
 
@@ -99,6 +119,7 @@ private struct ErrorToastView: View {
         HStack {
             Image(systemName: "exclamationmark.triangle.fill")
                 .foregroundStyle(.yellow)
+                .symbolEffect(.bounce)
             Text(message)
                 .lineLimit(2)
             Spacer()
@@ -108,11 +129,5 @@ private struct ErrorToastView: View {
         .padding(12)
         .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 10))
         .shadow(radius: 4)
-        .onAppear {
-            Task {
-                try? await Task.sleep(nanoseconds: 3_000_000_000)
-                onDismiss()
-            }
-        }
     }
 }

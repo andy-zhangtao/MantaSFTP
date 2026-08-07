@@ -54,14 +54,17 @@ struct ConnectionFormView: View {
 
                     if authMethod == .password {
                         SecureField("密码", text: $password)
+                            .transition(.opacity.combined(with: .move(edge: .top)))
                     } else {
                         TextField("私钥路径(如 ~/.ssh/id_rsa)", text: $privateKeyPath)
                             .textFieldStyle(.roundedBorder)
                         SecureField("私钥口令(可选)", text: $passphrase)
+                            .transition(.opacity.combined(with: .move(edge: .top)))
                     }
                 }
             }
             .formStyle(.grouped)
+            .animation(Animations.spring, value: authMethod)
 
             HStack {
                 Button("取消") { dismiss() }

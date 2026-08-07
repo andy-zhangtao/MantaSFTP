@@ -11,6 +11,10 @@
 //  - 恢复时 resume 该 continuation,任务从断点继续。
 //  - 取消时抛 CancellationError,已传字节记入 ResumeToken 供下次续传。
 //
+//  进度采样(M5):
+//  - libssh2 回调是高频字节流,直接写 transferredBytes 会触发 SwiftUI 重绘风暴。
+//  - 通过 ProgressSampler 以 15Hz 采样后才写 transferredBytes,UI 只看采样后的值。
+//
 
 import Foundation
 
@@ -34,12 +38,37 @@ public final class TransferJob: Identifiable {
     /// 暂停挂起点。
     private var pauseCont: CheckedContinuation<Void, Never>?
 
+    /// 进度采样器:高频回调 -> 15Hz 低频写 transferredBytes。
+    private let sampler = ProgressSampler(interval: 1.0 / 15.0)
+
     public init(direction: Direction, localURL: URL, remotePath: String, totalBytes: Int64) {
         self.direction = direction
         self.localURL = localURL
         self.remotePath = remotePath
         self.totalBytes = totalBytes
     }
+
+    // MARK: - 进度采样
+
+    /// 启动进度采样。在 TransferExecutor 执行前调用。
+    @MainActor
+    public func startSampling() {
+        sampler.start { [weak self] value in
+            self?.transferredBytes = value
+        }
+    }
+
+    /// 停止进度采样。在传输完成/取消/失败后调用。
+    public func stopSampling() {
+        sampler.stop()
+    }
+
+    /// libssh2 高频回调调用此方法(不直接触发 UI 更新)。
+    public func updateProgress(_ bytes: Int64) {
+        sampler.update(bytes)
+    }
+
+    // MARK: - 状态控制
 
     /// 请求暂停。实际在下次进度回调时挂起。
     public func requestPause() {
@@ -67,5 +96,6 @@ public final class TransferJob: Identifiable {
         phase = .cancelled
         pauseCont?.resume()
         pauseCont = nil
+        stopSampling()
     }
 }
