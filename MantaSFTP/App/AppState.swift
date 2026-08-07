@@ -130,11 +130,15 @@ public final class AppState {
 
         do {
             // 创建临时会话测试连接
+            // 测试时传 nil 给 hostKeyConfirmation:
+            // 1. sheet 内无法弹 alert(macOS 限制),传 handler 会卡死
+            // 2. 测试场景用户已在主动验证,首次信任自动放行合理
+            // 3. mismatch 仍会抛错(安全考虑)
             let session = SFTPSession()
             try await session.connect(
                 profile: profile,
                 credentials: credentials,
-                hostKeyConfirmation: hostKeyConfirmationHandler
+                hostKeyConfirmation: nil
             )
             // 连接成功,尝试列根目录确认 SFTP 可用
             _ = try await session.list(path: profile.defaultRemotePath ?? "/")
