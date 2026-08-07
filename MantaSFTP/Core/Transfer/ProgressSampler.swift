@@ -14,37 +14,39 @@
 import Foundation
 
 /// 高频进度回调 -> 固定频率采样的节流器。
-final class ProgressSampler {
+public final class ProgressSampler {
     private var latestBytes: Int64 = 0
     private let lock = NSLock()
     private var samplerTask: Task<Void, Never>?
     private let interval: TimeInterval
 
     /// 采样间隔,默认 1/15 秒(15Hz)。
-    init(interval: TimeInterval = 1.0 / 15.0) {
+    public init(interval: TimeInterval = 1.0 / 15.0) {
         self.interval = interval
     }
 
     /// libssh2 回调调用此方法更新原始字节(高频,不触发 UI)。
-    func update(_ bytes: Int64) {
+    public func update(_ bytes: Int64) {
         lock.lock()
         latestBytes = bytes
         lock.unlock()
     }
 
     /// 启动采样,每次采样调用 onUpdate(低频,触发 UI)。
-    func start(onUpdate: @escaping (Int64) -> Void) {
+    public func start(onUpdate: @escaping (Int64) -> Void) {
         samplerTask?.cancel()
         samplerTask = Task { [interval] in
             while !Task.isCancelled {
                 try? await Task.sleep(nanoseconds: UInt64(interval * 1_000_000_000))
+                // sleep 被取消后这里还会执行,再检查一次防止多余回调
+                guard !Task.isCancelled else { break }
                 let snapshot = self.locked { self.latestBytes }
                 onUpdate(snapshot)
             }
         }
     }
 
-    func stop() {
+    public func stop() {
         samplerTask?.cancel()
         samplerTask = nil
     }

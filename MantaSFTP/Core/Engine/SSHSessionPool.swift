@@ -16,19 +16,27 @@
 import Foundation
 
 /// 按 host+port+user 复用 SSH/SFTP 会话的连接池。
-final class SSHSessionPool: @unchecked Sendable {
+public final class SSHSessionPool: @unchecked Sendable {
     /// 连接身份。
-    struct Identity: Hashable {
-        let host: String
-        let port: Int
-        let user: String
+    public struct Identity: Hashable {
+        public let host: String
+        public let port: Int
+        public let user: String
+
+        public init(host: String, port: Int, user: String) {
+            self.host = host
+            self.port = port
+            self.user = user
+        }
     }
 
     private var sessions: [Identity: SFTPSession] = [:]
     private let lock = NSLock()
 
+    public init() {}
+
     /// 获取或创建指定身份的 SFTP 会话。
-    func session(for profile: ConnectionProfile, credentials: Credentials) async throws -> SFTPSession {
+    public func session(for profile: ConnectionProfile, credentials: Credentials) async throws -> SFTPSession {
         let id = Identity(host: profile.host, port: profile.port, user: profile.user)
         lock.lock()
         if let existing = sessions[id] {
@@ -47,10 +55,12 @@ final class SSHSessionPool: @unchecked Sendable {
     }
 
     /// 关闭并移除指定身份的会话。
-    func invalidate(_ id: Identity) {
+    public func invalidate(_ id: Identity) {
         lock.lock()
-        sessions[id] = nil
+        let session = sessions.removeValue(forKey: id)
         lock.unlock()
-        // M2: 优雅关闭底层 libssh2 会话
+        if let session = session {
+            Task { await session.close() }
+        }
     }
 }

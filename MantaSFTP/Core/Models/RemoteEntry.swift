@@ -12,13 +12,24 @@
 import Foundation
 
 /// 远程目录的一个条目(文件或目录)。
-struct RemoteEntry: Identifiable, Hashable {
+public struct RemoteEntry: Identifiable, Hashable {
     /// 稳定唯一标识:完整路径。List/Table 的 ForEach 必须用此 id。
-    let id: String
-    let name: String
-    let path: String
-    let isDirectory: Bool
-    let size: Int64
-    let mtime: Date
-    let permissions: String
+    public let id: String
+    public let name: String
+    public let path: String
+    public let isDirectory: Bool
+    public let size: Int64
+    public let mtime: Date
+    public let permissions: String
+
+    public init(id: String, name: String, path: String, isDirectory: Bool,
+                size: Int64, mtime: Date, permissions: String) {
+        self.id = id
+        self.name = name
+        self.path = path
+        self.isDirectory = isDirectory
+        self.size = size
+        self.mtime = mtime
+        self.permissions = permissions
+    }
 }

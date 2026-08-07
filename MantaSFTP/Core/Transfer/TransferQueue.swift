@@ -14,33 +14,33 @@ import Foundation
 
 /// 传输队列。管理所有待执行/执行中/已完成的传输任务。
 @Observable
-final class TransferQueue {
-    private(set) var jobs: [TransferJob] = []
-    let maxConcurrency = 4
+public final class TransferQueue {
+    private(set) public var jobs: [TransferJob] = []
+    public let maxConcurrency = 4
 
     /// 添加传输任务。
-    func enqueue(_ job: TransferJob) {
+    public func enqueue(_ job: TransferJob) {
         jobs.append(job)
         // M4: 调度执行
     }
 
     /// 暂停指定任务。
-    func pause(_ id: UUID) {
+    public func pause(_ id: UUID) {
         jobs.first { $0.id == id }?.requestPause()
     }
 
     /// 恢复指定任务。
-    func resume(_ id: UUID) {
+    public func resume(_ id: UUID) {
         jobs.first { $0.id == id }?.resume()
     }
 
     /// 取消指定任务。
-    func cancel(_ id: UUID) {
+    public func cancel(_ id: UUID) {
         jobs.first { $0.id == id }?.cancel()
     }
 
     /// 清除已完成/已取消的任务。
-    func clearFinished() {
+    public func clearFinished() {
         jobs.removeAll { $0.phase == .done || $0.phase == .cancelled }
     }
 }

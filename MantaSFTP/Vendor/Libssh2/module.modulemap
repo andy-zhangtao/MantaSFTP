@@ -1,0 +1,20 @@
+// libssh2 Swift 模块声明。
+// 用 Homebrew 安装的 libssh2 头文件,通过 modulemap 暴露给 Swift。
+// Swift 侧 `import Libssh2` 即可调用所有 C API。
+//
+// 注意:modulemap 里的 header 路径必须是 clang 能找到的。
+// HEADER_SEARCH_PATHS 在 modulemap 编译时不一定生效,所以用 Homebrew 绝对路径。
+//
+// 构建配置(在 Project.yml 中设置):
+//   LIBRARY_SEARCH_PATHS = /opt/homebrew/opt/libssh2/lib /opt/homebrew/opt/openssl@3/lib
+//   OTHER_LDFLAGS = -lssh2 -lssl -lcrypto -lz
+
+module Libssh2 {
+    header "/opt/homebrew/opt/libssh2/include/libssh2.h"
+    header "/opt/homebrew/opt/libssh2/include/libssh2_sftp.h"
+    link "ssh2"
+    link "ssl"
+    link "crypto"
+    link "z"
+    export *
+}

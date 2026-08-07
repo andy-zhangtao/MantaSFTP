@@ -1,0 +1,666 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 54;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		0086586234ED8C5BE024BBE1 /* EditorView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 240F33AE4617CD102AFCB582 /* EditorView.swift */; };
+		11B6317B26D70F24A2011C4E /* HostKeyVerifierTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5ECFDED2DE91A99BA564C725 /* HostKeyVerifierTests.swift */; };
+		13978597EA72773F2A45AD26 /* RemoteFilesystem.swift in Sources */ = {isa = PBXBuildFile; fileRef = 91290B7DAAE6F12EB7E15DDD /* RemoteFilesystem.swift */; };
+		170E2B9E51BA503A0479A5C7 /* TransferJobTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 930AAB728D526C5166476F81 /* TransferJobTests.swift */; };
+		20B5EEBD8B9F434FF28C38B2 /* SFTPAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = F40EF90DA2AE4F40B7777E97 /* SFTPAttributes.swift */; };
+		2A35E39D39C5481B03C27C73 /* ResumeTokenTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 10B865F7E0BA8A5907173C33 /* ResumeTokenTests.swift */; };
+		3F0C72214E06AE6679F6A4E2 /* SSHSessionPoolTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BA00BA269DC3D30AF409BB28 /* SSHSessionPoolTests.swift */; };
+		437A3079B64460FA9673EB2B /* TransferJob.swift in Sources */ = {isa = PBXBuildFile; fileRef = 28A899E0501B87934191EAD1 /* TransferJob.swift */; };
+		457BB1F1C1E47F257A7E163D /* BrowserView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 002FD81408FCFADCA67DA34A /* BrowserView.swift */; };
+		4D93E629CD6EAED7A6CF5C2C /* Animations.swift in Sources */ = {isa = PBXBuildFile; fileRef = AF427D2A5FBBE2B5A47D2565 /* Animations.swift */; };
+		5093B40CA67A79F09D96A52C /* ProgressSamplerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 095E6A1D3628686BE6F93651 /* ProgressSamplerTests.swift */; };
+		694C507FE5806154418CC804 /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEFED68E2328E4DFA29041CF /* Theme.swift */; };
+		6A21E6ADC5015030BB9EAE08 /* AppState.swift in Sources */ = {isa = PBXBuildFile; fileRef = D5DD77F0059F0D60C905C771 /* AppState.swift */; };
+		7641F8D780E36B41B8302D4F /* TransferScheduler.swift in Sources */ = {isa = PBXBuildFile; fileRef = 79D133003A78967BC014393B /* TransferScheduler.swift */; };
+		801E3643B9605E9D4D6B7235 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = D96DD52852ED51EC8DEC8B41 /* Assets.xcassets */; };
+		8CAE7B4696A1E2C71A5FD8BD /* TransferQueue.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0C5DF1B7EF35ACCF7A9736A /* TransferQueue.swift */; };
+		90263FB703C65BD200865BC6 /* RemoteFileStat.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5B8896E14202ACA5CD6E3383 /* RemoteFileStat.swift */; };
+		913ECCEBE69CE699B4E77328 /* ConnectionProfile.swift in Sources */ = {isa = PBXBuildFile; fileRef = 09DE18B54F05430CE1D3C9F7 /* ConnectionProfile.swift */; };
+		971C2CA9A531914B043F9D73 /* TransferPanelView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 98C2148C05E1E1FA419091C6 /* TransferPanelView.swift */; };
+		98B9F7F4C532D951AAF0634D /* SFTPAttributesTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5CCD73F9F842B3D8460CBA1F /* SFTPAttributesTests.swift */; };
+		9B711574D579570A8652123A /* ProgressSampler.swift in Sources */ = {isa = PBXBuildFile; fileRef = 377C0A95B300D66151AF405B /* ProgressSampler.swift */; };
+		A379F17B27F6C5E022C9F0E0 /* ResumeToken.swift in Sources */ = {isa = PBXBuildFile; fileRef = E05E1CA96B81B9C2760F41BA /* ResumeToken.swift */; };
+		A8454772E1CE1D50465555F4 /* SFTPPathTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1F71D282B96E266F935E444A /* SFTPPathTests.swift */; };
+		B8DE96ABA5DC811520D12035 /* HostKeyVerifier.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2F058AA0CBEF17B7FB82C4FB /* HostKeyVerifier.swift */; };
+		C5902B293B236A06DF6BAD00 /* RemoteEntry.swift in Sources */ = {isa = PBXBuildFile; fileRef = EC7BC525D2FB5BB669E22193 /* RemoteEntry.swift */; };
+		C9F7E3AEBD1852484643140C /* SFTPPath.swift in Sources */ = {isa = PBXBuildFile; fileRef = 906716CE72550D5D5E4074F5 /* SFTPPath.swift */; };
+		D13235D429833A7E60F1E9E3 /* Credentials.swift in Sources */ = {isa = PBXBuildFile; fileRef = E1117106BEB6C04699563E51 /* Credentials.swift */; };
+		DD2E8949461B5B35BB3AD509 /* ConnectionsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3A2B06D06CEC7B8C72551949 /* ConnectionsView.swift */; };
+		ECD33CD95F57AAE83171D739 /* MantaSFTPApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 82050FF6AF5B46E1E1D93B5A /* MantaSFTPApp.swift */; };
+		F370E18E3766F26023BC174B /* LibSSH2Bridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = 51E9128526BB71076B82EBC0 /* LibSSH2Bridge.swift */; };
+		F374DDD2E792971664A77873 /* SFTPSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4A7AF29018D2B0C725D3CCBE /* SFTPSession.swift */; };
+		F618D2DDC7B92B2FD76ED636 /* TransferSchedulerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 781625530F20C71BFD1AA517 /* TransferSchedulerTests.swift */; };
+		F6AD71C59F65B507F197C96E /* SSHSessionPool.swift in Sources */ = {isa = PBXBuildFile; fileRef = ABAC7B7BE277173C3C5CB3EC /* SSHSessionPool.swift */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		BA2D5500044EBD059C514EAC /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = ABC1405607A7C87D2D7F7D68 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = BE52953A8E3C31305EB49405;
+			remoteInfo = MantaSFTP;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXFileReference section */
+		002FD81408FCFADCA67DA34A /* BrowserView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BrowserView.swift; sourceTree = "<group>"; };
+		095E6A1D3628686BE6F93651 /* ProgressSamplerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProgressSamplerTests.swift; sourceTree = "<group>"; };
+		09DE18B54F05430CE1D3C9F7 /* ConnectionProfile.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConnectionProfile.swift; sourceTree = "<group>"; };
+		10B865F7E0BA8A5907173C33 /* ResumeTokenTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ResumeTokenTests.swift; sourceTree = "<group>"; };
+		1DE4743701F773D2BB53AF6B /* MantaSFTPTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = MantaSFTPTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		1F71D282B96E266F935E444A /* SFTPPathTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SFTPPathTests.swift; sourceTree = "<group>"; };
+		240F33AE4617CD102AFCB582 /* EditorView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EditorView.swift; sourceTree = "<group>"; };
+		28A899E0501B87934191EAD1 /* TransferJob.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TransferJob.swift; sourceTree = "<group>"; };
+		2F058AA0CBEF17B7FB82C4FB /* HostKeyVerifier.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HostKeyVerifier.swift; sourceTree = "<group>"; };
+		377C0A95B300D66151AF405B /* ProgressSampler.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProgressSampler.swift; sourceTree = "<group>"; };
+		3A2B06D06CEC7B8C72551949 /* ConnectionsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConnectionsView.swift; sourceTree = "<group>"; };
+		4A7AF29018D2B0C725D3CCBE /* SFTPSession.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SFTPSession.swift; sourceTree = "<group>"; };
+		51E9128526BB71076B82EBC0 /* LibSSH2Bridge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LibSSH2Bridge.swift; sourceTree = "<group>"; };
+		5B8896E14202ACA5CD6E3383 /* RemoteFileStat.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RemoteFileStat.swift; sourceTree = "<group>"; };
+		5CCD73F9F842B3D8460CBA1F /* SFTPAttributesTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SFTPAttributesTests.swift; sourceTree = "<group>"; };
+		5ECFDED2DE91A99BA564C725 /* HostKeyVerifierTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HostKeyVerifierTests.swift; sourceTree = "<group>"; };
+		781625530F20C71BFD1AA517 /* TransferSchedulerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TransferSchedulerTests.swift; sourceTree = "<group>"; };
+		79D133003A78967BC014393B /* TransferScheduler.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TransferScheduler.swift; sourceTree = "<group>"; };
+		82050FF6AF5B46E1E1D93B5A /* MantaSFTPApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MantaSFTPApp.swift; sourceTree = "<group>"; };
+		8E9E86955B9ED6F88429E89B /* MantaSFTP.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = MantaSFTP.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		906716CE72550D5D5E4074F5 /* SFTPPath.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SFTPPath.swift; sourceTree = "<group>"; };
+		91290B7DAAE6F12EB7E15DDD /* RemoteFilesystem.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RemoteFilesystem.swift; sourceTree = "<group>"; };
+		930AAB728D526C5166476F81 /* TransferJobTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TransferJobTests.swift; sourceTree = "<group>"; };
+		98C2148C05E1E1FA419091C6 /* TransferPanelView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TransferPanelView.swift; sourceTree = "<group>"; };
+		ABAC7B7BE277173C3C5CB3EC /* SSHSessionPool.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SSHSessionPool.swift; sourceTree = "<group>"; };
+		AF427D2A5FBBE2B5A47D2565 /* Animations.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Animations.swift; sourceTree = "<group>"; };
+		AFA8962CB1FB4D2B4BFEF258 /* .gitkeep */ = {isa = PBXFileReference; path = .gitkeep; sourceTree = "<group>"; };
+		BA00BA269DC3D30AF409BB28 /* SSHSessionPoolTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SSHSessionPoolTests.swift; sourceTree = "<group>"; };
+		C982B89B5014CBC9076C55C0 /* .gitkeep */ = {isa = PBXFileReference; path = .gitkeep; sourceTree = "<group>"; };
+		D5DD77F0059F0D60C905C771 /* AppState.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppState.swift; sourceTree = "<group>"; };
+		D96DD52852ED51EC8DEC8B41 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		E05E1CA96B81B9C2760F41BA /* ResumeToken.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ResumeToken.swift; sourceTree = "<group>"; };
+		E1117106BEB6C04699563E51 /* Credentials.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Credentials.swift; sourceTree = "<group>"; };
+		EC7BC525D2FB5BB669E22193 /* RemoteEntry.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RemoteEntry.swift; sourceTree = "<group>"; };
+		F0C5DF1B7EF35ACCF7A9736A /* TransferQueue.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TransferQueue.swift; sourceTree = "<group>"; };
+		F40EF90DA2AE4F40B7777E97 /* SFTPAttributes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SFTPAttributes.swift; sourceTree = "<group>"; };
+		FEFED68E2328E4DFA29041CF /* Theme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Theme.swift; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXGroup section */
+		07AB2864F7E16F4D4CFD59A4 /* Connections */ = {
+			isa = PBXGroup;
+			children = (
+				3A2B06D06CEC7B8C72551949 /* ConnectionsView.swift */,
+			);
+			path = Connections;
+			sourceTree = "<group>";
+		};
+		2317A274C3E17C14CDB8285C /* Engine */ = {
+			isa = PBXGroup;
+			children = (
+				2F058AA0CBEF17B7FB82C4FB /* HostKeyVerifier.swift */,
+				51E9128526BB71076B82EBC0 /* LibSSH2Bridge.swift */,
+				91290B7DAAE6F12EB7E15DDD /* RemoteFilesystem.swift */,
+				F40EF90DA2AE4F40B7777E97 /* SFTPAttributes.swift */,
+				906716CE72550D5D5E4074F5 /* SFTPPath.swift */,
+				4A7AF29018D2B0C725D3CCBE /* SFTPSession.swift */,
+				ABAC7B7BE277173C3C5CB3EC /* SSHSessionPool.swift */,
+			);
+			path = Engine;
+			sourceTree = "<group>";
+		};
+		2F876082DF1C908871B9796F /* Browser */ = {
+			isa = PBXGroup;
+			children = (
+				002FD81408FCFADCA67DA34A /* BrowserView.swift */,
+			);
+			path = Browser;
+			sourceTree = "<group>";
+		};
+		3679FB5D52533FA1D70D49CB /* MantaSFTP */ = {
+			isa = PBXGroup;
+			children = (
+				5650CD249B7B7C155D9C1802 /* App */,
+				DA46A27C12DEAB969225149B /* Core */,
+				6E0646A245DF20FBEBFC89CB /* Features */,
+				A8338E2288E74D4267CB37B1 /* Resources */,
+				F42C15B2CC39E5523738FD05 /* UI */,
+				54C7A0F8333F35E7E61388D0 /* Vendor */,
+			);
+			path = MantaSFTP;
+			sourceTree = "<group>";
+		};
+		399B419160402502988E2DAB /* Transfer */ = {
+			isa = PBXGroup;
+			children = (
+				377C0A95B300D66151AF405B /* ProgressSampler.swift */,
+				E05E1CA96B81B9C2760F41BA /* ResumeToken.swift */,
+				28A899E0501B87934191EAD1 /* TransferJob.swift */,
+				F0C5DF1B7EF35ACCF7A9736A /* TransferQueue.swift */,
+				79D133003A78967BC014393B /* TransferScheduler.swift */,
+			);
+			path = Transfer;
+			sourceTree = "<group>";
+		};
+		43874440B01C4F31F8138C2C /* Models */ = {
+			isa = PBXGroup;
+			children = (
+				09DE18B54F05430CE1D3C9F7 /* ConnectionProfile.swift */,
+				E1117106BEB6C04699563E51 /* Credentials.swift */,
+				EC7BC525D2FB5BB669E22193 /* RemoteEntry.swift */,
+				5B8896E14202ACA5CD6E3383 /* RemoteFileStat.swift */,
+			);
+			path = Models;
+			sourceTree = "<group>";
+		};
+		54C7A0F8333F35E7E61388D0 /* Vendor */ = {
+			isa = PBXGroup;
+			children = (
+				AFA8962CB1FB4D2B4BFEF258 /* .gitkeep */,
+			);
+			path = Vendor;
+			sourceTree = "<group>";
+		};
+		5650CD249B7B7C155D9C1802 /* App */ = {
+			isa = PBXGroup;
+			children = (
+				D5DD77F0059F0D60C905C771 /* AppState.swift */,
+				82050FF6AF5B46E1E1D93B5A /* MantaSFTPApp.swift */,
+			);
+			path = App;
+			sourceTree = "<group>";
+		};
+		6E0646A245DF20FBEBFC89CB /* Features */ = {
+			isa = PBXGroup;
+			children = (
+				2F876082DF1C908871B9796F /* Browser */,
+				07AB2864F7E16F4D4CFD59A4 /* Connections */,
+				AD27CF2868B1D0C1B5D11F03 /* Editor */,
+				D0945631BBE8F2BE13915080 /* Transfer */,
+			);
+			path = Features;
+			sourceTree = "<group>";
+		};
+		A8338E2288E74D4267CB37B1 /* Resources */ = {
+			isa = PBXGroup;
+			children = (
+				D96DD52852ED51EC8DEC8B41 /* Assets.xcassets */,
+			);
+			path = Resources;
+			sourceTree = "<group>";
+		};
+		AC2A0D01D189D9F9F4F59CE3 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				8E9E86955B9ED6F88429E89B /* MantaSFTP.app */,
+				1DE4743701F773D2BB53AF6B /* MantaSFTPTests.xctest */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		AD27CF2868B1D0C1B5D11F03 /* Editor */ = {
+			isa = PBXGroup;
+			children = (
+				240F33AE4617CD102AFCB582 /* EditorView.swift */,
+			);
+			path = Editor;
+			sourceTree = "<group>";
+		};
+		CBC69CC4B469A448F8819410 /* Components */ = {
+			isa = PBXGroup;
+			children = (
+				C982B89B5014CBC9076C55C0 /* .gitkeep */,
+			);
+			path = Components;
+			sourceTree = "<group>";
+		};
+		D0945631BBE8F2BE13915080 /* Transfer */ = {
+			isa = PBXGroup;
+			children = (
+				98C2148C05E1E1FA419091C6 /* TransferPanelView.swift */,
+			);
+			path = Transfer;
+			sourceTree = "<group>";
+		};
+		D92E034B84706605C944D86D /* MantaSFTPTests */ = {
+			isa = PBXGroup;
+			children = (
+				5ECFDED2DE91A99BA564C725 /* HostKeyVerifierTests.swift */,
+				095E6A1D3628686BE6F93651 /* ProgressSamplerTests.swift */,
+				10B865F7E0BA8A5907173C33 /* ResumeTokenTests.swift */,
+				5CCD73F9F842B3D8460CBA1F /* SFTPAttributesTests.swift */,
+				1F71D282B96E266F935E444A /* SFTPPathTests.swift */,
+				BA00BA269DC3D30AF409BB28 /* SSHSessionPoolTests.swift */,
+				930AAB728D526C5166476F81 /* TransferJobTests.swift */,
+				781625530F20C71BFD1AA517 /* TransferSchedulerTests.swift */,
+			);
+			path = MantaSFTPTests;
+			sourceTree = "<group>";
+		};
+		DA46A27C12DEAB969225149B /* Core */ = {
+			isa = PBXGroup;
+			children = (
+				2317A274C3E17C14CDB8285C /* Engine */,
+				43874440B01C4F31F8138C2C /* Models */,
+				399B419160402502988E2DAB /* Transfer */,
+			);
+			path = Core;
+			sourceTree = "<group>";
+		};
+		DC0A0DDA94A6B59B80400602 = {
+			isa = PBXGroup;
+			children = (
+				3679FB5D52533FA1D70D49CB /* MantaSFTP */,
+				D92E034B84706605C944D86D /* MantaSFTPTests */,
+				AC2A0D01D189D9F9F4F59CE3 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		F42C15B2CC39E5523738FD05 /* UI */ = {
+			isa = PBXGroup;
+			children = (
+				AF427D2A5FBBE2B5A47D2565 /* Animations.swift */,
+				FEFED68E2328E4DFA29041CF /* Theme.swift */,
+				CBC69CC4B469A448F8819410 /* Components */,
+			);
+			path = UI;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		BE52953A8E3C31305EB49405 /* MantaSFTP */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = DDEC8FB661D7435A27ACD6C8 /* Build configuration list for PBXNativeTarget "MantaSFTP" */;
+			buildPhases = (
+				B50B6098794866F3FB694AD6 /* Sources */,
+				C679E8BF23302ED7D3EE3B74 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = MantaSFTP;
+			packageProductDependencies = (
+			);
+			productName = MantaSFTP;
+			productReference = 8E9E86955B9ED6F88429E89B /* MantaSFTP.app */;
+			productType = "com.apple.product-type.application";
+		};
+		E95A316506B87DA00ED71657 /* MantaSFTPTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = AB55A7F0DF8FC459BCC8527A /* Build configuration list for PBXNativeTarget "MantaSFTPTests" */;
+			buildPhases = (
+				2F1D87F3C21EF9EEAD210593 /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				B97654762AA8D89649178D19 /* PBXTargetDependency */,
+			);
+			name = MantaSFTPTests;
+			packageProductDependencies = (
+			);
+			productName = MantaSFTPTests;
+			productReference = 1DE4743701F773D2BB53AF6B /* MantaSFTPTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		ABC1405607A7C87D2D7F7D68 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = YES;
+				LastUpgradeCheck = 1430;
+				TargetAttributes = {
+				};
+			};
+			buildConfigurationList = 200A0994FCDCD88049A0F9D2 /* Build configuration list for PBXProject "MantaSFTP" */;
+			compatibilityVersion = "Xcode 14.0";
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				Base,
+				en,
+			);
+			mainGroup = DC0A0DDA94A6B59B80400602;
+			minimizedProjectReferenceProxies = 1;
+			preferredProjectObjectVersion = 54;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				BE52953A8E3C31305EB49405 /* MantaSFTP */,
+				E95A316506B87DA00ED71657 /* MantaSFTPTests */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		C679E8BF23302ED7D3EE3B74 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				801E3643B9605E9D4D6B7235 /* Assets.xcassets in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		2F1D87F3C21EF9EEAD210593 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				11B6317B26D70F24A2011C4E /* HostKeyVerifierTests.swift in Sources */,
+				5093B40CA67A79F09D96A52C /* ProgressSamplerTests.swift in Sources */,
+				2A35E39D39C5481B03C27C73 /* ResumeTokenTests.swift in Sources */,
+				98B9F7F4C532D951AAF0634D /* SFTPAttributesTests.swift in Sources */,
+				A8454772E1CE1D50465555F4 /* SFTPPathTests.swift in Sources */,
+				3F0C72214E06AE6679F6A4E2 /* SSHSessionPoolTests.swift in Sources */,
+				170E2B9E51BA503A0479A5C7 /* TransferJobTests.swift in Sources */,
+				F618D2DDC7B92B2FD76ED636 /* TransferSchedulerTests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		B50B6098794866F3FB694AD6 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				4D93E629CD6EAED7A6CF5C2C /* Animations.swift in Sources */,
+				6A21E6ADC5015030BB9EAE08 /* AppState.swift in Sources */,
+				457BB1F1C1E47F257A7E163D /* BrowserView.swift in Sources */,
+				913ECCEBE69CE699B4E77328 /* ConnectionProfile.swift in Sources */,
+				DD2E8949461B5B35BB3AD509 /* ConnectionsView.swift in Sources */,
+				D13235D429833A7E60F1E9E3 /* Credentials.swift in Sources */,
+				0086586234ED8C5BE024BBE1 /* EditorView.swift in Sources */,
+				B8DE96ABA5DC811520D12035 /* HostKeyVerifier.swift in Sources */,
+				F370E18E3766F26023BC174B /* LibSSH2Bridge.swift in Sources */,
+				ECD33CD95F57AAE83171D739 /* MantaSFTPApp.swift in Sources */,
+				9B711574D579570A8652123A /* ProgressSampler.swift in Sources */,
+				C5902B293B236A06DF6BAD00 /* RemoteEntry.swift in Sources */,
+				90263FB703C65BD200865BC6 /* RemoteFileStat.swift in Sources */,
+				13978597EA72773F2A45AD26 /* RemoteFilesystem.swift in Sources */,
+				A379F17B27F6C5E022C9F0E0 /* ResumeToken.swift in Sources */,
+				20B5EEBD8B9F434FF28C38B2 /* SFTPAttributes.swift in Sources */,
+				C9F7E3AEBD1852484643140C /* SFTPPath.swift in Sources */,
+				F374DDD2E792971664A77873 /* SFTPSession.swift in Sources */,
+				F6AD71C59F65B507F197C96E /* SSHSessionPool.swift in Sources */,
+				694C507FE5806154418CC804 /* Theme.swift in Sources */,
+				437A3079B64460FA9673EB2B /* TransferJob.swift in Sources */,
+				971C2CA9A531914B043F9D73 /* TransferPanelView.swift in Sources */,
+				8CAE7B4696A1E2C71A5FD8BD /* TransferQueue.swift in Sources */,
+				7641F8D780E36B41B8302D4F /* TransferScheduler.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		B97654762AA8D89649178D19 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = BE52953A8E3C31305EB49405 /* MantaSFTP */;
+			targetProxy = BA2D5500044EBD059C514EAC /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		46727133325066955A16C295 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				COMBINE_HIDPI_IMAGES = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				HEADER_SEARCH_PATHS = /opt/homebrew/opt/libssh2/include;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+					"@loader_path/../Frameworks",
+				);
+				LIBRARY_SEARCH_PATHS = (
+					/opt/homebrew/opt/libssh2/lib,
+					"/opt/homebrew/opt/openssl@3/lib",
+				);
+				OTHER_LDFLAGS = "-lssh2 -lssl -lcrypto -lz";
+				PRODUCT_NAME = MantaSFTPTests;
+				SDKROOT = macosx;
+				SWIFT_INCLUDE_PATHS = "$(SRCROOT)/MantaSFTP/Vendor/Libssh2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/MantaSFTP.app/Contents/MacOS/MantaSFTP";
+			};
+			name = Release;
+		};
+		AF25D67A1AA308DFE304996B /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				COMBINE_HIDPI_IMAGES = YES;
+				DEFINES_MODULE = YES;
+				ENABLE_APP_SANDBOX = NO;
+				GENERATE_INFOPLIST_FILE = YES;
+				HEADER_SEARCH_PATHS = /opt/homebrew/opt/libssh2/include;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				LIBRARY_SEARCH_PATHS = (
+					/opt/homebrew/opt/libssh2/lib,
+					"/opt/homebrew/opt/openssl@3/lib",
+				);
+				OTHER_LDFLAGS = "-lssh2 -lssl -lcrypto -lz";
+				PRODUCT_NAME = MantaSFTP;
+				SDKROOT = macosx;
+				SWIFT_INCLUDE_PATHS = "$(SRCROOT)/MantaSFTP/Vendor/Libssh2";
+				SWIFT_STRICT_CONCURRENCY = minimal;
+			};
+			name = Debug;
+		};
+		C7522C2286F6808488D4157D /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"$(inherited)",
+					"DEBUG=1",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = io.manta.sftp;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = macosx;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+		E174E632D1E37B870F63EA63 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				COMBINE_HIDPI_IMAGES = YES;
+				DEFINES_MODULE = YES;
+				ENABLE_APP_SANDBOX = NO;
+				GENERATE_INFOPLIST_FILE = YES;
+				HEADER_SEARCH_PATHS = /opt/homebrew/opt/libssh2/include;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				LIBRARY_SEARCH_PATHS = (
+					/opt/homebrew/opt/libssh2/lib,
+					"/opt/homebrew/opt/openssl@3/lib",
+				);
+				OTHER_LDFLAGS = "-lssh2 -lssl -lcrypto -lz";
+				PRODUCT_NAME = MantaSFTP;
+				SDKROOT = macosx;
+				SWIFT_INCLUDE_PATHS = "$(SRCROOT)/MantaSFTP/Vendor/Libssh2";
+				SWIFT_STRICT_CONCURRENCY = minimal;
+			};
+			name = Release;
+		};
+		F1FF5450261FA6804D22CBA0 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = io.manta.sftp;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = macosx;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
+		FDD76313C964F1323CA0BD62 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				COMBINE_HIDPI_IMAGES = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				HEADER_SEARCH_PATHS = /opt/homebrew/opt/libssh2/include;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+					"@loader_path/../Frameworks",
+				);
+				LIBRARY_SEARCH_PATHS = (
+					/opt/homebrew/opt/libssh2/lib,
+					"/opt/homebrew/opt/openssl@3/lib",
+				);
+				OTHER_LDFLAGS = "-lssh2 -lssl -lcrypto -lz";
+				PRODUCT_NAME = MantaSFTPTests;
+				SDKROOT = macosx;
+				SWIFT_INCLUDE_PATHS = "$(SRCROOT)/MantaSFTP/Vendor/Libssh2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/MantaSFTP.app/Contents/MacOS/MantaSFTP";
+			};
+			name = Debug;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		200A0994FCDCD88049A0F9D2 /* Build configuration list for PBXProject "MantaSFTP" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				C7522C2286F6808488D4157D /* Debug */,
+				F1FF5450261FA6804D22CBA0 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		AB55A7F0DF8FC459BCC8527A /* Build configuration list for PBXNativeTarget "MantaSFTPTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				FDD76313C964F1323CA0BD62 /* Debug */,
+				46727133325066955A16C295 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		DDEC8FB661D7435A27ACD6C8 /* Build configuration list for PBXNativeTarget "MantaSFTP" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				AF25D67A1AA308DFE304996B /* Debug */,
+				E174E632D1E37B870F63EA63 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = ABC1405607A7C87D2D7F7D68 /* Project object */;
+}
