@@ -287,6 +287,16 @@ public final class SFTPSession: @unchecked Sendable {
         }
     }
 
+    public func removeDirectory(at: String) async throws {
+        guard let sftp = sftp else { throw SFTPError.sftpInitFailed("SFTP 未初始化") }
+        try await bridge.performThrowing {
+            let rc = libssh2_sftp_rmdir_ex(sftp, at, UInt32(at.utf8.count))
+            if rc != 0 {
+                throw SFTPError.operationFailed("rmdir 失败 (rc=\(rc))")
+            }
+        }
+    }
+
     // MARK: - 关闭
 
     public func close() async {
