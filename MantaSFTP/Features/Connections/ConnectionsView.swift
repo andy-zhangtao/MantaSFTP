@@ -8,6 +8,7 @@
 //  M6:
 //  - 颜色标记测试状态(绿=通过,红=失败,灰=未测试,黄=测试中)
 //  - 右键编辑节点
+//  - 连接按钮:选中节点时显示醒目"连接"按钮,双击也可连接
 //
 
 import SwiftUI
@@ -25,15 +26,20 @@ struct ConnectionsView: View {
             ForEach(state.connections) { connection in
                 ConnectionRow(
                     connection: connection,
-                    status: state.testStatuses[connection.id] ?? .untested
+                    status: state.testStatuses[connection.id] ?? .untested,
+                    isActive: state.activeConnectionID == connection.id
                 )
                 .tag(connection.id)
                 .contextMenu {
-                    Button("编辑...") {
-                        editingProfile = connection
+                    Button("连接") {
+                        connectTo(connection.id)
                     }
                     Button("测试连接") {
                         Task { await state.testSavedConnection(connection.id) }
+                    }
+                    Divider()
+                    Button("编辑...") {
+                        editingProfile = connection
                     }
                     Divider()
                     Button("删除", role: .destructive) {
@@ -47,6 +53,29 @@ struct ConnectionsView: View {
         .frame(minWidth: 200)
         .animation(Animations.listAnimation, value: state.connections.count)
         .animation(Animations.spring, value: state.testStatuses)
+        .safeAreaInset(edge: .bottom) {
+            // 底部醒目连接按钮
+            if let id = state.activeConnectionID {
+                Button {
+                    connectTo(id)
+                } label: {
+                    Label("连接到选中节点", systemImage: "arrow.right.circle.fill")
+                        .frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.borderedProminent)
+                .controlSize(.large)
+                .padding(.horizontal, 12)
+                .padding(.bottom, 8)
+                .transition(.move(edge: .bottom).combined(with: .opacity))
+            } else {
+                Text("选择一个节点或新建连接")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .frame(maxWidth: .infinity)
+                    .padding(.bottom, 8)
+            }
+        }
+        .animation(Animations.spring, value: state.activeConnectionID)
         .toolbar {
             ToolbarItem {
                 Button {
@@ -71,6 +100,14 @@ struct ConnectionsView: View {
                 )
                 .transition(.opacity)
             }
+        }
+    }
+
+    // MARK: - 操作
+
+    private func connectTo(_ id: String) {
+        withAnimation(Animations.spring) {
+            state.activeConnectionID = id
         }
     }
 
@@ -114,15 +151,29 @@ struct ConnectionsView: View {
 private struct ConnectionRow: View {
     let connection: ConnectionProfile
     let status: ConnectionTestStatus
+    let isActive: Bool
 
     var body: some View {
         HStack(spacing: 8) {
             Image(systemName: "server.rack")
-                .foregroundStyle(.secondary)
+                .foregroundStyle(isActive ? Color.accentColor : Color.secondary)
+
             Text(connection.name)
+                .fontWeight(isActive ? .medium : .regular)
+
             Spacer()
+
             statusIndicator
+
+            // 选中时显示醒目"连接"按钮
+            if isActive {
+                Text("已连接")
+                    .font(.caption)
+                    .foregroundStyle(.green)
+                    .transition(.scale.combined(with: .opacity))
+            }
         }
+        .animation(Animations.spring, value: isActive)
     }
 
     @ViewBuilder
