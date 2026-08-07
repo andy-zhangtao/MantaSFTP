@@ -8,18 +8,29 @@
 import Foundation
 
 /// 一个已保存的 SFTP 连接配置。
-struct ConnectionProfile: Identifiable, Codable, Hashable {
-    let id: String
-    var name: String
-    var host: String
-    var port: Int = 22
-    var user: String
-    var authMethod: AuthMethod
-    var defaultRemotePath: String?
+public struct ConnectionProfile: Identifiable, Codable, Hashable {
+    public let id: String
+    public var name: String
+    public var host: String
+    public var port: Int
+    public var user: String
+    public var authMethod: AuthMethod
+    public var defaultRemotePath: String?
 
-    enum AuthMethod: String, Codable {
+    public enum AuthMethod: String, Codable {
         case password
         case publicKey    // 私钥路径,passphrase 进 Keychain
         case agent        // 系统 ssh-agent
+    }
+
+    public init(id: String, name: String, host: String, port: Int = 22,
+                user: String, authMethod: AuthMethod, defaultRemotePath: String? = nil) {
+        self.id = id
+        self.name = name
+        self.host = host
+        self.port = port
+        self.user = user
+        self.authMethod = authMethod
+        self.defaultRemotePath = defaultRemotePath
     }
 }

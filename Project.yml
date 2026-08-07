@@ -1,0 +1,59 @@
+name: MantaSFTP
+options:
+  bundleIdPrefix: io.manta
+  deploymentTarget:
+    macOS: "14.0"
+  createIntermediateGroups: true
+  defaultConfig: Debug
+
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    MACOSX_DEPLOYMENT_TARGET: "14.0"
+    PRODUCT_BUNDLE_IDENTIFIER: io.manta.sftp
+
+targets:
+  MantaSFTP:
+    type: application
+    platform: macOS
+    sources:
+      - path: MantaSFTP
+        excludes:
+          - "Vendor/Libssh2/module.modulemap"
+    settings:
+      base:
+        # libssh2 modulemap 桥接
+        SWIFT_INCLUDE_PATHS: $(SRCROOT)/MantaSFTP/Vendor/Libssh2
+        HEADER_SEARCH_PATHS: /opt/homebrew/opt/libssh2/include
+        LIBRARY_SEARCH_PATHS:
+          - /opt/homebrew/opt/libssh2/lib
+          - /opt/homebrew/opt/openssl@3/lib
+        OTHER_LDFLAGS: -lssh2 -lssl -lcrypto -lz
+        # 禁用沙盒(M2 开发期,libssh2 需要网络+系统库;M6 打磨时再开)
+        ENABLE_APP_SANDBOX: NO
+        # 现代化 Swift 设置
+        SWIFT_STRICT_CONCURRENCY: minimal
+        # 让 import Libssh2 生效
+        DEFINES_MODULE: YES
+        # 自动生成 Info.plist
+        GENERATE_INFOPLIST_FILE: YES
+        PRODUCT_NAME: MantaSFTP
+
+  MantaSFTPTests:
+    type: bundle.unit-test
+    platform: macOS
+    sources:
+      - path: MantaSFTPTests
+    dependencies:
+      - target: MantaSFTP
+    settings:
+      base:
+        # 测试 target 也需要 libssh2 桥接(因为 @testable import MantaSFTP 会拉全部符号)
+        SWIFT_INCLUDE_PATHS: $(SRCROOT)/MantaSFTP/Vendor/Libssh2
+        HEADER_SEARCH_PATHS: /opt/homebrew/opt/libssh2/include
+        LIBRARY_SEARCH_PATHS:
+          - /opt/homebrew/opt/libssh2/lib
+          - /opt/homebrew/opt/openssl@3/lib
+        OTHER_LDFLAGS: -lssh2 -lssl -lcrypto -lz
+        GENERATE_INFOPLIST_FILE: YES
+        PRODUCT_NAME: MantaSFTPTests

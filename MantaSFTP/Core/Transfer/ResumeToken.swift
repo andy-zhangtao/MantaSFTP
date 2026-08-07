@@ -13,18 +13,23 @@
 import Foundation
 
 /// 断点续传的乐观锁 token。
-struct ResumeToken: Equatable {
-    let mtime: Int64
-    let size: Int64
+public struct ResumeToken: Equatable {
+    public let mtime: Int64
+    public let size: Int64
 
-    init(stat: RemoteFileStat) {
+    public init(stat: RemoteFileStat) {
         self.mtime = stat.mtime
         self.size = stat.size
+    }
+
+    public init(mtime: Int64, size: Int64) {
+        self.mtime = mtime
+        self.size = size
     }
 }
 
 /// 续传冲突时的用户决策。
-enum OverwritePolicy {
+public enum OverwritePolicy {
     case overwrite
     case skip
     case overwriteAll

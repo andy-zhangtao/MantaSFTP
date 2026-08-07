@@ -65,3 +65,7 @@ secrets/
 
 # ZCode agent workspace
 .zcode/
+
+# 覆盖全局 gitignore 的 vendor 规则:我们的 Vendor/ 目录要入库
+!MantaSFTP/Vendor/
+!MantaSFTP/Vendor/**

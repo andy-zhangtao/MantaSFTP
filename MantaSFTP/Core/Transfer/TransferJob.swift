@@ -16,24 +16,24 @@ import Foundation
 
 /// 传输任务状态机。
 @Observable
-final class TransferJob: Identifiable {
-    let id = UUID()
-    enum Direction: String { case upload, download }
-    enum Phase: String { case queued, running, paused, done, cancelled, failed }
+public final class TransferJob: Identifiable {
+    public let id = UUID()
+    public enum Direction: String { case upload, download }
+    public enum Phase: String { case queued, running, paused, done, cancelled, failed }
 
-    let direction: Direction
-    let localURL: URL
-    let remotePath: String
-    let totalBytes: Int64
+    public let direction: Direction
+    public let localURL: URL
+    public let remotePath: String
+    public let totalBytes: Int64
 
-    var phase: Phase = .queued
-    var transferredBytes: Int64 = 0
-    var error: String?
+    public var phase: Phase = .queued
+    public var transferredBytes: Int64 = 0
+    public var error: String?
 
     /// 暂停挂起点。
     private var pauseCont: CheckedContinuation<Void, Never>?
 
-    init(direction: Direction, localURL: URL, remotePath: String, totalBytes: Int64) {
+    public init(direction: Direction, localURL: URL, remotePath: String, totalBytes: Int64) {
         self.direction = direction
         self.localURL = localURL
         self.remotePath = remotePath
@@ -41,13 +41,13 @@ final class TransferJob: Identifiable {
     }
 
     /// 请求暂停。实际在下次进度回调时挂起。
-    func requestPause() {
+    public func requestPause() {
         guard phase == .running else { return }
         phase = .paused
     }
 
     /// 恢复传输。
-    func resume() {
+    public func resume() {
         guard phase == .paused else { return }
         phase = .running
         pauseCont?.resume()
@@ -55,14 +55,14 @@ final class TransferJob: Identifiable {
     }
 
     /// 在传输循环中检查暂停点。由 TransferQueue 调用。
-    func awaitIfPaused() async {
+    public func awaitIfPaused() async {
         guard phase == .paused else { return }
         await withCheckedContinuation { cont in
             pauseCont = cont
         }
     }
 
-    func cancel() {
+    public func cancel() {
         phase = .cancelled
         pauseCont?.resume()
         pauseCont = nil
