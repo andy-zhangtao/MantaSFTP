@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <!-- 沙盒 -->
+    <key>com.apple.security.app-sandbox</key>
+    <true/>
+
+    <!-- SFTP 需要 outbound 网络连接 -->
+    <key>com.apple.security.network.client</key>
+    <true/>
+
+    <!-- 用户选择文件读写(上传/下载文件选择器) -->
+    <key>com.apple.security.files.user-selected.read-write</key>
+    <true/>
+
+    <!-- Hardened Runtime: libssh2 静态链接,不需要特殊豁免 -->
+    <key>com.apple.security.cs.allow-unsigned-executable-memory</key>
+    <false/>
+</dict>
+</plist>

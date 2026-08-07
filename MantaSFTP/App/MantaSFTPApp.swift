@@ -2,18 +2,22 @@
 //  MantaSFTPApp.swift
 //  MantaSFTP
 //
-//  应用入口。负责窗口生命周期、全局状态注入。
-//
-//  设计要点:
-//  - 单窗口为主,菜单栏常驻指示灯(M5)。
-//  - AppState 作为 @Observable 注入环境,避免层层 prop drilling。
+//  应用入口。负责窗口生命周期、全局状态注入、Sparkle 自动更新。
 //
 
 import SwiftUI
+import Sparkle
 
 @main
 struct MantaSFTPApp: App {
     @State private var appState = AppState()
+
+    // Sparkle 自动更新控制器
+    private let updaterController = SPUStandardUpdaterController(
+        startingUpdater: true,
+        updaterDelegate: nil,
+        userDriverDelegate: nil
+    )
 
     var body: some Scene {
         WindowGroup {
@@ -25,9 +29,16 @@ struct MantaSFTPApp: App {
             CommandGroup(replacing: .newItem) {
                 Button("新建连接") {
                     appState.activeConnectionID = nil
-                    // 触发 ConnectionsView 的 sheet(M3: 通过 notification 或 binding)
                 }
                 .keyboardShortcut("n", modifiers: .command)
+            }
+
+            // Sparkle 检查更新菜单
+            CommandGroup(after: .appSettings) {
+                Button("检查更新...") {
+                    updaterController.checkForUpdates(nil)
+                }
+                .keyboardShortcut("u", modifiers: .command)
             }
         }
     }
