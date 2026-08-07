@@ -14,6 +14,9 @@
 import SwiftUI
 import AppKit
 import UniformTypeIdentifiers
+import os
+
+private let browserLogger = Logger(subsystem: "io.manta.sftp", category: "BrowserView")
 
 struct BrowserView: View {
     @Environment(AppState.self) private var state
@@ -185,14 +188,49 @@ struct BrowserView: View {
     }
 
     private func handleUploadFile(_ url: URL) {
+        browserLogger.info("handleUploadFile: url=\(url.path)")
+
+        // 沙盒下需要安全作用域访问用户选择的文件。
+        // 关键:不能在这里 defer stopAccessing,因为上传是异步的,
+        // 作用域在函数返回后释放,异步读文件会失败。
+        // 解决:把文件复制到 App 容器的临时目录,然后上传副本。
         let didStartAccess = url.startAccessingSecurityScopedResource()
         defer { if didStartAccess { url.stopAccessingSecurityScopedResource() } }
 
         let size = TransferExecutor.localFileSize(at: url)
+        browserLogger.info("handleUploadFile: size=\(size) didStartAccess=\(didStartAccess)")
+
+        if size == 0 {
+            browserLogger.error("handleUploadFile: file is empty or inaccessible: \(url.path)")
+            state.errorToast = AppState.ErrorToast(message: "文件为空或无法访问: \(url.lastPathComponent)")
+            return
+        }
+
+        // 复制到临时目录(沙盒可访问),解决异步上传时安全作用域已释放的问题
+        let tempDir = FileManager.default.temporaryDirectory
+        let tempURL = tempDir.appendingPathComponent("manta_upload_\(UUID().uuidString)_\(url.lastPathComponent)")
+        do {
+            try FileManager.default.copyItem(at: url, to: tempURL)
+            browserLogger.info("handleUploadFile: copied to temp: \(tempURL.path)")
+        } catch {
+            browserLogger.error("handleUploadFile: failed to copy to temp: \(error.localizedDescription)")
+            state.errorToast = AppState.ErrorToast(message: "无法访问文件: \(error.localizedDescription)")
+            return
+        }
+
         let remotePath = SFTPPath.join(parent: viewModel.currentPath, component: url.lastPathComponent)
-        let job = TransferExecutor.createUploadJob(localURL: url, remotePath: remotePath, fileSize: size)
+        let job = TransferExecutor.createUploadJob(localURL: tempURL, remotePath: remotePath, fileSize: size)
+        browserLogger.info("handleUploadFile: enqueued job remote=\(remotePath) tempLocal=\(tempURL.path)")
+
         withAnimation(Animations.listAnimation) {
             state.transferQueue.enqueue(job)
+        }
+
+        // 上传完成后清理临时文件
+        Task {
+            await TransferExecutor.waitForCompletion(job)
+            try? FileManager.default.removeItem(at: tempURL)
+            browserLogger.info("handleUploadFile: cleaned up temp file: \(tempURL.path)")
         }
     }
 

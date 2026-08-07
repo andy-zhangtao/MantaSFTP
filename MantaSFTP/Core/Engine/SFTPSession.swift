@@ -14,6 +14,9 @@
 
 import Foundation
 import Libssh2
+import os
+
+private let sftpLogger = Logger(subsystem: "io.manta.sftp", category: "SFTPSession")
 
 /// 一个已建立的 SFTP 会话。I/O 层,不单测,靠手动验证。
 public final class SFTPSession: @unchecked Sendable {
@@ -177,16 +180,23 @@ public final class SFTPSession: @unchecked Sendable {
         progress: @escaping (Int64) -> Bool,
         shouldSuspend: @escaping () -> Bool = { false }
     ) async throws {
-        guard let sftp = sftp else { throw SFTPError.sftpInitFailed("SFTP 未初始化") }
+        sftpLogger.info("upload: START local=\(local.path) remote=\(remote) resumeOffset=\(resumeOffset) chunkSize=\(self.chunkSize)")
+        guard let sftp = sftp else {
+            sftpLogger.error("upload: SFTP not initialized")
+            throw SFTPError.sftpInitFailed("SFTP 未初始化")
+        }
 
+        sftpLogger.info("upload: opening local file handle")
         let fileHandle = try FileHandle(forReadingFrom: local)
         defer { try? fileHandle.close() }
 
         if resumeOffset > 0 {
+            sftpLogger.info("upload: seeking local file to offset=\(resumeOffset)")
             try fileHandle.seek(toOffset: UInt64(resumeOffset))
         }
 
         // 打开远端文件(在串行队列上)
+        sftpLogger.info("upload: opening remote file with flags")
         let handle: OpaquePointer = try await bridge.performThrowing {
             let flags: UInt
             if resumeOffset > 0 {
@@ -196,6 +206,7 @@ public final class SFTPSession: @unchecked Sendable {
             }
             guard let h = libssh2_sftp_open_ex(sftp, remote, UInt32(remote.utf8.count),
                                                  flags, 0o644, Int32(LIBSSH2_SFTP_OPENFILE)) else {
+                sftpLogger.error("upload: libssh2_sftp_open_ex returned NULL")
                 throw SFTPError.openFailed("无法打开远端文件 \(remote)")
             }
             if resumeOffset > 0 {
@@ -203,13 +214,18 @@ public final class SFTPSession: @unchecked Sendable {
             }
             return OpaquePointer(bitPattern: Int(bitPattern: h))!
         }
+        sftpLogger.info("upload: remote file handle opened successfully")
 
         var totalSent = resumeOffset
+        var chunkCount = 0
 
         // 传输循环:每块在串行队列上写,循环本身在 async 上下文(可检查暂停)
         while true {
             let data = fileHandle.readData(ofLength: chunkSize)
-            if data.isEmpty { break }
+            if data.isEmpty {
+                sftpLogger.info("upload: local file EOF at chunk=\(chunkCount)")
+                break
+            }
 
             let bytesWritten: ssize_t = try await bridge.performThrowing {
                 data.withUnsafeBytes { (rawBuf: UnsafeRawBufferPointer) -> ssize_t in
@@ -219,24 +235,39 @@ public final class SFTPSession: @unchecked Sendable {
             }
 
             if bytesWritten < 0 {
+                sftpLogger.error("upload: write failed at chunk=\(chunkCount) rc=\(bytesWritten)")
                 throw SFTPError.writeFailed("写入失败 (rc=\(bytesWritten))")
             }
 
             totalSent += Int64(bytesWritten)
+            chunkCount += 1
+
+            // 每 10 块打一次日志(避免日志过多)
+            if chunkCount % 10 == 0 {
+                sftpLogger.info("upload: chunk=\(chunkCount) written=\(bytesWritten) totalSent=\(totalSent)")
+            }
+
             let shouldContinue = progress(totalSent)
-            if !shouldContinue { break }
+            if !shouldContinue {
+                sftpLogger.info("upload: progress callback returned false (cancelled?), stopping at totalSent=\(totalSent)")
+                break
+            }
 
             // 检查暂停:挂起直到恢复或取消
             if shouldSuspend() {
+                sftpLogger.info("upload: suspending at totalSent=\(totalSent)")
                 await withCheckedContinuation { cont in
                     self.suspendContinuation = cont
                 }
-                // 恢复后继续;如果被取消,shouldSuspend 下次会返回 false
+                sftpLogger.info("upload: resumed from totalSent=\(totalSent)")
             }
         }
 
+        sftpLogger.info("upload: loop done, totalSent=\(totalSent) chunks=\(chunkCount), closing handle")
+
         // 同步关闭句柄
         await bridge.perform { libssh2_sftp_close_handle(handle) }
+        sftpLogger.info("upload: COMPLETE totalSent=\(totalSent)")
     }
 
     /// 下载远端文件,带进度回调与断点续传 offset。

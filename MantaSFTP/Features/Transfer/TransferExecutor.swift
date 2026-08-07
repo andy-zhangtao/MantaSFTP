@@ -14,6 +14,9 @@
 //
 
 import Foundation
+import os
+
+private let logger = Logger(subsystem: "io.manta.sftp", category: "TransferExecutor")
 
 /// 传输执行器:创建并执行传输任务。
 public final class TransferExecutor {
@@ -32,44 +35,75 @@ public final class TransferExecutor {
 
     /// 执行上传任务。
     public static func executeUpload(job: TransferJob, session: SFTPSession) async {
+        logger.info("executeUpload: START job=\(job.id) local=\(job.localURL.path) remote=\(job.remotePath) totalBytes=\(job.totalBytes)")
         job.phase = .running
+
+        // 检查本地文件是否存在且可读
+        if !FileManager.default.fileExists(atPath: job.localURL.path) {
+            logger.error("executeUpload: local file does not exist: \(job.localURL.path)")
+            job.error = "本地文件不存在: \(job.localURL.path)"
+            job.phase = .failed
+            return
+        }
+
+        // 检查本地文件大小
+        let actualSize = localFileSize(at: job.localURL)
+        logger.info("executeUpload: local file size=\(actualSize) bytes, job totalBytes=\(job.totalBytes)")
+        if actualSize == 0 {
+            logger.error("executeUpload: local file is empty (0 bytes)")
+            job.error = "本地文件为空(0 字节)"
+            job.phase = .failed
+            return
+        }
 
         // 断点续传:检查远端文件是否已有部分上传
         var resumeOffset: Int64 = 0
         do {
+            logger.info("executeUpload: checking remote stat for \(job.remotePath)")
             let remoteStat = try await session.stat(path: job.remotePath)
+            logger.info("executeUpload: remote stat size=\(remoteStat.size) mtime=\(remoteStat.mtime)")
             if remoteStat.size > 0 && remoteStat.size < job.totalBytes {
                 job.resumeToken = ResumeToken(stat: remoteStat)
                 resumeOffset = remoteStat.size
+                logger.info("executeUpload: resuming from offset=\(resumeOffset)")
+            } else if remoteStat.size >= job.totalBytes {
+                logger.info("executeUpload: remote file already complete, skipping")
+                job.transferredBytes = job.totalBytes
+                job.phase = .done
+                return
             }
         } catch {
-            // 远端文件不存在,全新上传
+            logger.info("executeUpload: remote file does not exist (new upload): \(error.localizedDescription)")
         }
 
         // 启动进度采样(15Hz)
+        logger.info("executeUpload: starting progress sampler")
         await MainActor.run { job.startSampling() }
 
         do {
+            logger.info("executeUpload: calling session.upload resumeOffset=\(resumeOffset)")
             try await session.upload(
                 local: job.localURL,
                 remote: job.remotePath,
                 resumeOffset: resumeOffset
             ) { transferred in
-                // 高频回调:经采样器节流,不直接写 transferredBytes
                 job.updateProgress(transferred)
                 return job.phase != .cancelled
             } shouldSuspend: {
                 if job.phase == .paused { return true }
                 return job.phase == .cancelled
             }
+            logger.info("executeUpload: session.upload returned successfully")
 
             // 停止采样,写最终值
             job.stopSampling()
             if job.phase != .cancelled {
                 job.transferredBytes = job.totalBytes
                 job.phase = .done
+                logger.info("executeUpload: DONE job=\(job.id) transferred=\(job.transferredBytes)")
             }
         } catch {
+            logger.error("executeUpload: FAILED job=\(job.id) error=\(error.localizedDescription)")
             job.stopSampling()
             if job.phase != .cancelled {
                 job.error = error.localizedDescription
@@ -80,6 +114,7 @@ public final class TransferExecutor {
 
     /// 执行下载任务。
     public static func executeDownload(job: TransferJob, session: SFTPSession) async {
+        logger.info("executeDownload: START job=\(job.id) remote=\(job.remotePath) local=\(job.localURL.path) totalBytes=\(job.totalBytes)")
         job.phase = .running
 
         var resumeOffset: Int64 = 0
@@ -89,6 +124,7 @@ public final class TransferExecutor {
             let localSize = (attrs?[.size] as? NSNumber)?.int64Value ?? 0
             if localSize > 0 && localSize < job.totalBytes {
                 resumeOffset = localSize
+                logger.info("executeDownload: resuming from local offset=\(resumeOffset)")
             }
         }
 
@@ -111,8 +147,10 @@ public final class TransferExecutor {
             if job.phase != .cancelled {
                 job.transferredBytes = job.totalBytes
                 job.phase = .done
+                logger.info("executeDownload: DONE job=\(job.id)")
             }
         } catch {
+            logger.error("executeDownload: FAILED job=\(job.id) error=\(error.localizedDescription)")
             job.stopSampling()
             if job.phase != .cancelled {
                 job.error = error.localizedDescription
@@ -139,5 +177,12 @@ public final class TransferExecutor {
             }
         }
         return stat.size
+    }
+
+    /// 等待任务完成(用于上传后清理临时文件)。
+    public static func waitForCompletion(_ job: TransferJob) async {
+        while job.phase == .queued || job.phase == .running || job.phase == .paused {
+            try? await Task.sleep(nanoseconds: 200_000_000) // 200ms
+        }
     }
 }
