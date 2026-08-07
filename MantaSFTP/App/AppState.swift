@@ -5,11 +5,19 @@
 //  全局应用状态。用 @Observable(macOS 14+)而非 ObservableObject,
 //  让 SwiftUI 按属性粒度精确订阅,避免传输进度高频更新牵连整树重算。
 //
-//  持有:连接列表、传输队列、当前活动连接、全局错误 toast。
+//  持有:连接列表、传输队列、当前活动连接、全局错误 toast、连接测试状态。
 //  凭据:密码/passphrase 通过 Keychain 存取,不在内存中长期持有。
 //
 
 import SwiftUI
+
+/// 连接测试状态。
+public enum ConnectionTestStatus: Equatable {
+    case untested       // 未测试
+    case testing        // 测试中
+    case passed         // 测试通过
+    case failed(String) // 测试失败(错误信息)
+}
 
 @Observable
 public final class AppState {
@@ -29,8 +37,10 @@ public final class AppState {
     public let sessionPool = SSHSessionPool()
 
     /// Host key 校验确认回调(由 UI 设置,connect 时调用)。
-    /// 参数:host, fingerprint, isMismatch -> 返回 true 表示用户信任。
     public var hostKeyConfirmationHandler: ((String, String, Bool) async -> Bool)?
+
+    /// 连接测试状态(按 connectionID)。
+    public var testStatuses: [String: ConnectionTestStatus] = [:]
 
     public init() {
         connections = ConnectionProfileStore.loadAll()
@@ -51,19 +61,26 @@ public final class AppState {
         persistConnections()
     }
 
+    /// 更新已有连接配置并持久化。
+    public func updateConnection(_ profile: ConnectionProfile) {
+        if let index = connections.firstIndex(where: { $0.id == profile.id }) {
+            connections[index] = profile
+            persistConnections()
+        }
+    }
+
     /// 删除连接:清理 Keychain 凭据 + 关闭会话 + 持久化。
     public func removeConnection(_ id: String) {
-        // 清理 Keychain
         Credentials.deletePassword(for: id)
         Credentials.deletePassphrase(for: id)
 
-        // 关闭会话池中的对应会话
         if let profile = connections.first(where: { $0.id == id }) {
             let identity = SSHSessionPool.Identity(host: profile.host, port: profile.port, user: profile.user)
             sessionPool.invalidate(identity)
         }
 
         connections.removeAll { $0.id == id }
+        testStatuses[id] = nil
         if activeConnectionID == id {
             activeConnectionID = nil
         }
@@ -71,13 +88,11 @@ public final class AppState {
     }
 
     /// 获取或创建指定连接的 SFTP 会话。
-    /// 凭据从 Keychain 读取,不在内存中长期保留。
     public func session(for connectionID: String) async throws -> SFTPSession {
         guard let profile = connections.first(where: { $0.id == connectionID }) else {
             throw SFTPError.operationFailed("找不到连接配置")
         }
 
-        // 从 Keychain 读凭据
         let password = Credentials.loadPassword(for: connectionID)
         let passphrase = Credentials.loadPassphrase(for: connectionID)
         let credentials = Credentials(
@@ -92,6 +107,50 @@ public final class AppState {
             hostKeyConfirmation: hostKeyConfirmationHandler
         )
         return session
+    }
+
+    /// 测试连接(不保存,只验证能否连上)。
+    /// - Parameters:
+    ///   - profile: 连接配置
+    ///   - password: 密码(密码认证时需要)
+    ///   - passphrase: 私钥口令(公钥认证时可选)
+    public func testConnection(
+        profile: ConnectionProfile,
+        password: String?,
+        passphrase: String?
+    ) async {
+        let credentials = Credentials(
+            password: password,
+            privateKeyPath: profile.privateKeyPath,
+            passphrase: passphrase
+        )
+
+        // 标记测试中
+        testStatuses[profile.id] = .testing
+
+        do {
+            // 创建临时会话测试连接
+            let session = SFTPSession()
+            try await session.connect(
+                profile: profile,
+                credentials: credentials,
+                hostKeyConfirmation: hostKeyConfirmationHandler
+            )
+            // 连接成功,尝试列根目录确认 SFTP 可用
+            _ = try await session.list(path: profile.defaultRemotePath ?? "/")
+            await session.close()
+            testStatuses[profile.id] = .passed
+        } catch {
+            testStatuses[profile.id] = .failed(error.localizedDescription)
+        }
+    }
+
+    /// 测试已保存的连接(凭据从 Keychain 读取)。
+    public func testSavedConnection(_ connectionID: String) async {
+        guard let profile = connections.first(where: { $0.id == connectionID }) else { return }
+        let password = Credentials.loadPassword(for: connectionID)
+        let passphrase = Credentials.loadPassphrase(for: connectionID)
+        await testConnection(profile: profile, password: password, passphrase: passphrase)
     }
 
     public struct ErrorToast: Identifiable, Equatable {

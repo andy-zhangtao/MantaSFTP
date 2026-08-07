@@ -4,17 +4,27 @@
 //
 //  新建/编辑连接的表单弹窗(sheet)。
 //
-//  填写:名称/host/port/user/密码/认证方式/私钥路径。
-//  点"连接"保存配置 + 密码/passphrase 存 Keychain + 回调。
+//  功能:
+//  - 名称/host/port/user/密码/认证方式/私钥路径
+//  - 公钥认证:文件选择器(NSOpenPanel)替代手填路径,解决沙盒问题
+//  - 测试按钮:保存前测试连接,不通过也可保存
+//  - 编辑模式:传入已有 profile 时填充表单,保存时更新而非新建
 //
 
 import SwiftUI
+import AppKit
 
 struct ConnectionFormView: View {
     @Environment(\.dismiss) private var dismiss
 
-    /// 回调:(profile, password, passphrase)
+    /// 回调:(profile, password, passphrase) -> 保存
     var onSave: (ConnectionProfile, String?, String?) -> Void
+
+    /// 测试回调:(profile, password, passphrase) -> async
+    var onTest: (ConnectionProfile, String?, String?) async -> ConnectionTestStatus
+
+    /// 编辑模式:传入已有 profile(新建时为 nil)
+    var existingProfile: ConnectionProfile?
 
     @State private var name = ""
     @State private var host = ""
@@ -26,14 +36,28 @@ struct ConnectionFormView: View {
     @State private var privateKeyPath = ""
     @State private var defaultRemotePath = "/"
 
+    @State private var testStatus: ConnectionTestStatus = .untested
+    @State private var isTesting = false
+
     private var isValid: Bool {
         !name.isEmpty && !host.isEmpty && !user.isEmpty &&
         (authMethod == .password ? !password.isEmpty : !privateKeyPath.isEmpty)
     }
 
+    /// 构造当前 profile(不保存,用于测试和保存)。
+    private var currentProfile: ConnectionProfile {
+        ConnectionProfile(
+            id: existingProfile?.id ?? ConnectionProfileStore.generateID(),
+            name: name, host: host, port: port,
+            user: user, authMethod: authMethod,
+            privateKeyPath: authMethod == .publicKey ? privateKeyPath : nil,
+            defaultRemotePath: defaultRemotePath.isEmpty ? nil : defaultRemotePath
+        )
+    }
+
     var body: some View {
         VStack(spacing: 20) {
-            Text("新建连接")
+            Text(existingProfile == nil ? "新建连接" : "编辑连接")
                 .font(.headline)
 
             Form {
@@ -56,32 +80,56 @@ struct ConnectionFormView: View {
                         SecureField("密码", text: $password)
                             .transition(.opacity.combined(with: .move(edge: .top)))
                     } else {
-                        TextField("私钥路径(如 ~/.ssh/id_rsa)", text: $privateKeyPath)
-                            .textFieldStyle(.roundedBorder)
+                        // 私钥文件选择器(解决沙盒下手填路径找不到文件的问题)
+                        HStack {
+                            TextField("私钥路径", text: $privateKeyPath)
+                                .textFieldStyle(.roundedBorder)
+                                .disabled(true)
+                            Button("选择...") {
+                                pickPrivateKeyFile()
+                            }
+                        }
                         SecureField("私钥口令(可选)", text: $passphrase)
                             .transition(.opacity.combined(with: .move(edge: .top)))
                     }
                 }
+
+                // 测试状态
+                Section {
+                    testStatusRow
+                }
             }
             .formStyle(.grouped)
             .animation(Animations.spring, value: authMethod)
+            .animation(Animations.spring, value: testStatus)
 
             HStack {
                 Button("取消") { dismiss() }
                     .keyboardShortcut(.cancelAction)
+
                 Spacer()
-                Button("连接") {
-                    let expandedKeyPath = expandTilde(privateKeyPath)
-                    let profile = ConnectionProfile(
-                        id: ConnectionProfileStore.generateID(),
-                        name: name, host: host, port: port,
-                        user: user, authMethod: authMethod,
-                        privateKeyPath: authMethod == .publicKey ? expandedKeyPath : nil,
-                        defaultRemotePath: defaultRemotePath.isEmpty ? nil : defaultRemotePath
-                    )
+
+                // 测试按钮
+                Button {
+                    runTest()
+                } label: {
+                    if isTesting {
+                        HStack(spacing: 4) {
+                            ProgressView()
+                                .controlSize(.small)
+                            Text("测试中...")
+                        }
+                    } else {
+                        Text("测试连接")
+                    }
+                }
+                .disabled(!isValid || isTesting)
+
+                // 保存按钮
+                Button(existingProfile == nil ? "保存" : "更新") {
                     let pw = authMethod == .password ? password : nil
                     let pp = authMethod == .publicKey && !passphrase.isEmpty ? passphrase : nil
-                    onSave(profile, pw, pp)
+                    onSave(currentProfile, pw, pp)
                     dismiss()
                 }
                 .keyboardShortcut(.defaultAction)
@@ -89,18 +137,108 @@ struct ConnectionFormView: View {
             }
         }
         .padding()
-        .frame(width: 480, height: 460)
+        .frame(width: 520, height: 520)
+        .onAppear {
+            // 编辑模式:填充已有配置
+            if let profile = existingProfile {
+                name = profile.name
+                host = profile.host
+                port = profile.port
+                user = profile.user
+                authMethod = profile.authMethod
+                privateKeyPath = profile.privateKeyPath ?? ""
+                defaultRemotePath = profile.defaultRemotePath ?? "/"
+
+                // 从 Keychain 读已存密码/passphrase 填入
+                if let pw = Credentials.loadPassword(for: profile.id) {
+                    password = pw
+                }
+                if let pp = Credentials.loadPassphrase(for: profile.id) {
+                    passphrase = pp
+                }
+            }
+        }
     }
 
-    /// 展开 ~ 为完整路径。
-    private func expandTilde(_ path: String) -> String {
-        if path.hasPrefix("~") {
-            return NSString(string: path).expandingTildeInPath
+    // MARK: - 测试状态行
+
+    @ViewBuilder
+    private var testStatusRow: some View {
+        HStack(spacing: 8) {
+            switch testStatus {
+            case .untested:
+                Image(systemName: "circle.dashed")
+                    .foregroundStyle(.secondary)
+                Text("尚未测试")
+                    .foregroundStyle(.secondary)
+            case .testing:
+                ProgressView()
+                    .controlSize(.small)
+                Text("正在测试连接...")
+                    .foregroundStyle(.secondary)
+            case .passed:
+                Image(systemName: "checkmark.circle.fill")
+                    .foregroundStyle(.green)
+                Text("连接成功")
+                    .foregroundStyle(.green)
+            case .failed(let message):
+                Image(systemName: "xmark.circle.fill")
+                    .foregroundStyle(.red)
+                Text(message)
+                    .foregroundStyle(.red)
+                    .lineLimit(2)
+            }
         }
-        return path
+    }
+
+    // MARK: - 操作
+
+    /// 选择私钥文件(NSOpenPanel,解决沙盒问题)。
+    private func pickPrivateKeyFile() {
+        let panel = NSOpenPanel()
+        panel.title = "选择私钥文件"
+        panel.allowedContentTypes = [.data]
+        panel.allowsMultipleSelection = false
+        panel.canChooseDirectories = false
+        panel.canChooseFiles = true
+        panel.treatsFilePackagesAsDirectories = false
+
+        // 默认打开 ~/.ssh 目录
+        let sshDir = URL(fileURLWithPath: NSHomeDirectory()).appendingPathComponent(".ssh")
+        if FileManager.default.fileExists(atPath: sshDir.path) {
+            panel.directoryURL = sshDir
+        }
+
+        if panel.runModal() == .OK, let url = panel.url {
+            // 获取安全作用域的书签并保存(M4 后续可持久化)
+            // M6: 直接用路径,沙盒下 NSOpenPanel 选择的文件会自动授权
+            privateKeyPath = url.path
+        }
+    }
+
+    /// 运行连接测试。
+    private func runTest() {
+        guard isValid else { return }
+        isTesting = true
+        testStatus = .testing
+
+        let profile = currentProfile
+        let pw = authMethod == .password ? password : nil
+        let pp = authMethod == .publicKey && !passphrase.isEmpty ? passphrase : nil
+
+        Task {
+            let result = await onTest(profile, pw, pp)
+            await MainActor.run {
+                testStatus = result
+                isTesting = false
+            }
+        }
     }
 }
 
 #Preview {
-    ConnectionFormView { _, _, _ in }
+    ConnectionFormView(
+        onSave: { _, _, _ in },
+        onTest: { _, _, _ in .passed }
+    )
 }
