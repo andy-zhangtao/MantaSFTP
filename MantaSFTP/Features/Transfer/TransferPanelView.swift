@@ -4,8 +4,11 @@
 //
 //  传输面板:常驻窗口底部,展示所有传输任务及进度。
 //
-//  动效(M5 落地):进度条绑 @Observable 采样值,增删 withAnimation。
-//  M3:基础进度条 + 暂停/取消按钮,先可用。
+//  动效(M5 落地):
+//  - 进度条:Animations.progress 平滑填充(经 ProgressSampler 15Hz 采样)
+//  - 任务增删:.transition + Animations.listAnimation 滑动
+//  - 折叠:Animations.spring
+//  - 状态图标:symbolEffect(.bounce) 完成,contentTransition(.symbolEffect(.replace)) 暂停/恢复
 //
 
 import SwiftUI
@@ -28,17 +31,21 @@ struct TransferPanelView: View {
                     Text("\(activeCount) 个进行中")
                         .foregroundStyle(.secondary)
                         .font(.caption)
+                        .transition(.opacity)
                 }
                 Button {
-                    withAnimation { isCollapsed.toggle() }
+                    withAnimation(Animations.spring) { isCollapsed.toggle() }
                 } label: {
                     Image(systemName: isCollapsed ? "chevron.up" : "chevron.down")
+                        .contentTransition(.symbolEffect(.replace))
                 }
                 .buttonStyle(.borderless)
 
                 if !state.transferQueue.jobs.isEmpty {
                     Button("清除已完成") {
-                        state.transferQueue.clearFinished()
+                        withAnimation(Animations.listAnimation) {
+                            state.transferQueue.clearFinished()
+                        }
                     }
                     .buttonStyle(.borderless)
                     .foregroundStyle(.secondary)
@@ -57,19 +64,26 @@ struct TransferPanelView: View {
                         .foregroundStyle(.secondary)
                         .font(.caption)
                         .padding(.vertical, 12)
+                        .transition(.opacity)
                 } else {
                     ScrollView {
                         VStack(spacing: 4) {
                             ForEach(state.transferQueue.jobs) { job in
                                 TransferRowView(job: job)
+                                    .transition(
+                                        .opacity.combined(with: .move(edge: .trailing))
+                                    )
                             }
                         }
                         .padding(4)
                     }
                     .frame(maxHeight: 150)
+                    .transition(.opacity)
                 }
             }
         }
+        .animation(Animations.spring, value: isCollapsed)
+        .animation(Animations.listAnimation, value: state.transferQueue.jobs.count)
     }
 }
 
@@ -91,15 +105,17 @@ private struct TransferRowView: View {
                     ProgressView(value: progress)
                         .progressViewStyle(.linear)
                         .frame(maxWidth: .infinity)
+                        .animation(Animations.progress, value: job.transferredBytes)
 
                     Text("\(Int(progress * 100))%")
                         .font(.caption2)
                         .foregroundStyle(.secondary)
                         .frame(width: 36, alignment: .trailing)
+                        .monospacedDigit()
+                        .animation(nil, value: job.transferredBytes)
                 }
             }
 
-            // 状态/操作
             statusView
         }
         .padding(.horizontal, 8)
@@ -117,9 +133,11 @@ private struct TransferRowView: View {
         case .done:
             Image(systemName: "checkmark.circle.fill")
                 .foregroundStyle(.green)
+                .symbolEffect(.bounce)
         case .failed:
             Image(systemName: "xmark.circle.fill")
                 .foregroundStyle(.red)
+                .symbolEffect(.bounce)
         case .cancelled:
             Image(systemName: "minus.circle")
                 .foregroundStyle(.secondary)
@@ -128,6 +146,7 @@ private struct TransferRowView: View {
                 job.requestPause()
             } label: {
                 Image(systemName: "pause.circle")
+                    .contentTransition(.symbolEffect(.replace))
             }
             .buttonStyle(.borderless)
         case .paused:
@@ -135,6 +154,7 @@ private struct TransferRowView: View {
                 job.resume()
             } label: {
                 Image(systemName: "play.circle")
+                    .contentTransition(.symbolEffect(.replace))
             }
             .buttonStyle(.borderless)
         case .queued:

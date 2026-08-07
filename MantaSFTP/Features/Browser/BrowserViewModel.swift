@@ -5,6 +5,8 @@
 //  文件浏览的 view model。持有当前路径、文件列表、加载状态。
 //  调 SFTPSession.list(I/O),不单测。
 //
+//  竞态修复(M5):loadCurrent 加 Task 取消,快速连续进目录时取消旧的 list 请求。
+//
 
 import SwiftUI
 
@@ -16,7 +18,9 @@ final class BrowserViewModel {
     var errorMessage: String?
 
     private var session: SFTPSession?
-    private var navigationStack: [String] = []  // 浏览历史,用于后退
+    private var navigationStack: [String] = []
+    /// 当前加载任务(取消旧的防竞态)。
+    private var loadTask: Task<Void, Never>?
 
     /// 绑定到指定连接的 SFTP 会话。
     func configure(session: SFTPSession, initialPath: String?) {
@@ -25,18 +29,24 @@ final class BrowserViewModel {
         self.navigationStack = []
     }
 
-    /// 加载当前目录的文件列表。
+    /// 加载当前目录的文件列表。取消之前的加载任务防竞态。
     func loadCurrent() async {
-        guard let session = session else { return }
-        isLoading = true
-        errorMessage = nil
-        do {
-            entries = try await session.list(path: currentPath)
-        } catch {
-            errorMessage = error.localizedDescription
-            entries = []
+        loadTask?.cancel()
+        loadTask = Task {
+            guard let session = session else { return }
+            isLoading = true
+            errorMessage = nil
+            do {
+                let result = try await session.list(path: currentPath)
+                guard !Task.isCancelled else { return }
+                entries = result
+            } catch {
+                guard !Task.isCancelled else { return }
+                errorMessage = error.localizedDescription
+                entries = []
+            }
+            isLoading = false
         }
-        isLoading = false
     }
 
     /// 进入子目录。
@@ -49,7 +59,6 @@ final class BrowserViewModel {
     /// 后退到上级目录。
     func goBack() {
         guard let previous = navigationStack.popLast() else {
-            // 没有历史,尝试父目录
             if let parent = SFTPPath.parent(of: currentPath) {
                 currentPath = parent
                 Task { await loadCurrent() }

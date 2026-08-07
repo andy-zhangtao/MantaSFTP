@@ -4,10 +4,11 @@
 //
 //  远程文件浏览:Table 列表 + 工具栏(后退/路径/刷新) + 双击进目录 + 上传/下载按钮 + 拖拽上传。
 //
-//  性能要点(WWDC23):
-//  - Table(of: RemoteEntry.self),ForEach 用 entry.id(完整路径)。
-//  - BrowserViewModel 用 @Observable,只让读 entries 的视图重算。
-//  - SFTP 操作全 async,不卡主线程。
+//  动效(M5):
+//  - 目录切换:Animations.transition 淡入淡出
+//  - 拖拽高亮:Animations.spring 柔和过渡
+//  - 加载/错误态:.transition(.opacity) 切换
+//  - formatSize:ByteCountFormatter 缓存为 static(性能修复)
 //
 
 import SwiftUI
@@ -22,6 +23,14 @@ struct BrowserView: View {
     @State private var isDropTargeted = false
 
     let connection: ConnectionProfile
+
+    /// 缓存的 ByteCountFormatter(避免每行实例化)。
+    private static let sizeFormatter: ByteCountFormatter = {
+        let f = ByteCountFormatter()
+        f.allowedUnits = [.useKB, .useMB, .useGB]
+        f.countStyle = .file
+        return f
+    }()
 
     var body: some View {
         VStack(spacing: 0) {
@@ -40,7 +49,7 @@ struct BrowserView: View {
                 }
 
                 TableColumn("大小") { entry in
-                    Text(entry.isDirectory ? "--" : formatSize(entry.size))
+                    Text(entry.isDirectory ? "--" : Self.sizeFormatter.string(fromByteCount: entry.size))
                         .foregroundStyle(.secondary)
                         .font(.system(.body, design: .monospaced))
                 }
@@ -56,7 +65,9 @@ struct BrowserView: View {
                 if let id = newID,
                    let entry = viewModel.entries.first(where: { $0.id == id }),
                    entry.isDirectory {
-                    viewModel.enterDirectory(entry)
+                    withAnimation(Animations.spring) {
+                        viewModel.enterDirectory(entry)
+                    }
                     selectedEntryID = nil
                 }
             }
@@ -69,20 +80,26 @@ struct BrowserView: View {
         .overlay {
             if viewModel.isLoading {
                 ProgressView("加载中...")
+                    .transition(.opacity)
             } else if let error = viewModel.errorMessage {
                 ContentUnavailableView(
                     "加载失败",
                     systemImage: "exclamationmark.triangle",
                     description: Text(error)
                 )
+                .transition(.opacity)
             } else if viewModel.entries.isEmpty {
                 ContentUnavailableView(
                     "空目录",
                     systemImage: "folder",
                     description: Text("此目录没有文件,拖入文件可上传")
                 )
+                .transition(.opacity)
             }
         }
+        .animation(Animations.spring, value: viewModel.currentPath)
+        .animation(Animations.spring, value: isDropTargeted)
+        .animation(Animations.spring, value: viewModel.isLoading)
         .task(id: connection.id) {
             await setupSession()
         }
@@ -103,7 +120,9 @@ struct BrowserView: View {
     private var browserToolbar: some View {
         HStack(spacing: 8) {
             Button {
-                viewModel.goBack()
+                withAnimation(Animations.spring) {
+                    viewModel.goBack()
+                }
             } label: {
                 Image(systemName: "chevron.left")
             }
@@ -118,7 +137,9 @@ struct BrowserView: View {
             Spacer()
 
             Button {
-                viewModel.refresh()
+                withAnimation(Animations.spring) {
+                    viewModel.refresh()
+                }
             } label: {
                 Image(systemName: "arrow.clockwise")
             }
@@ -149,7 +170,6 @@ struct BrowserView: View {
     // MARK: - 操作
 
     private func setupSession() async {
-        // 设置队列的会话提供者
         state.transferQueue.activeConnectionID = connection.id
         state.transferQueue.sessionProvider = { [weak state] connID in
             try await state!.session(for: connID)
@@ -165,14 +185,15 @@ struct BrowserView: View {
     }
 
     private func handleUploadFile(_ url: URL) {
-        // 安全作用域访问
         let didStartAccess = url.startAccessingSecurityScopedResource()
         defer { if didStartAccess { url.stopAccessingSecurityScopedResource() } }
 
         let size = TransferExecutor.localFileSize(at: url)
         let remotePath = SFTPPath.join(parent: viewModel.currentPath, component: url.lastPathComponent)
         let job = TransferExecutor.createUploadJob(localURL: url, remotePath: remotePath, fileSize: size)
-        state.transferQueue.enqueue(job)
+        withAnimation(Animations.listAnimation) {
+            state.transferQueue.enqueue(job)
+        }
     }
 
     private func handleDrop(_ providers: [NSItemProvider]) {
@@ -195,16 +216,9 @@ struct BrowserView: View {
             let job = TransferExecutor.createDownloadJob(
                 remotePath: entry.path, localURL: url, fileSize: entry.size
             )
-            state.transferQueue.enqueue(job)
+            withAnimation(Animations.listAnimation) {
+                state.transferQueue.enqueue(job)
+            }
         }
-    }
-
-    // MARK: - 工具
-
-    private func formatSize(_ bytes: Int64) -> String {
-        let formatter = ByteCountFormatter()
-        formatter.allowedUnits = [.useKB, .useMB, .useGB]
-        formatter.countStyle = .file
-        return formatter.string(fromByteCount: bytes)
     }
 }

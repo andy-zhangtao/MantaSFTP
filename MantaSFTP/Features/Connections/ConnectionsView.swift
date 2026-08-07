@@ -5,6 +5,10 @@
 //  侧边栏连接列表。展示已保存连接,点击选中,右键删除,+ 新建。
 //  密码/passphrase 存 Keychain,配置存 Application Support。
 //
+//  动效(M5):
+//  - 状态点:Animations.spring 透明度过渡
+//  - 删除:withAnimation(Animations.listAnimation) 滑出
+//
 
 import SwiftUI
 
@@ -24,19 +28,22 @@ struct ConnectionsView: View {
                     Text(connection.name)
                     Spacer()
                     Circle()
-                        .fill(.green)
+                        .fill(isConnected(connection.id) ? Color.green : Color.gray.opacity(0.3))
                         .frame(width: 6, height: 6)
-                        .opacity(isConnected(connection.id) ? 1 : 0)
+                        .animation(Animations.spring, value: state.activeConnectionID)
                 }
                 .tag(connection.id)
                 .contextMenu {
                     Button("删除", role: .destructive) {
-                        state.removeConnection(connection.id)
+                        withAnimation(Animations.listAnimation) {
+                            state.removeConnection(connection.id)
+                        }
                     }
                 }
             }
         }
         .frame(minWidth: 200)
+        .animation(Animations.listAnimation, value: state.connections.count)
         .toolbar {
             ToolbarItem {
                 Button {
@@ -48,17 +55,16 @@ struct ConnectionsView: View {
         }
         .sheet(isPresented: $showingForm) {
             ConnectionFormView { profile, password, passphrase in
-                // 保存连接配置
                 state.addConnection(profile)
-                // 密码/passphrase 存 Keychain
                 if let pw = password {
                     Credentials.savePassword(pw, for: profile.id)
                 }
                 if let pp = passphrase {
                     Credentials.savePassphrase(pp, for: profile.id)
                 }
-                // 自动选中
-                state.activeConnectionID = profile.id
+                withAnimation(Animations.spring) {
+                    state.activeConnectionID = profile.id
+                }
             }
         }
         .overlay {
@@ -68,12 +74,12 @@ struct ConnectionsView: View {
                     systemImage: "server.rack",
                     description: Text("点 + 新建一个 SFTP 连接")
                 )
+                .transition(.opacity)
             }
         }
     }
 
-    /// 检查连接是否已建立会话(简化判断:M4 统一用 sessionPool 后,无法直接查;
-    /// 这里用 activeConnectionID 作为近似)。
+    /// 连接是否活跃(选中的连接视为活跃)。
     private func isConnected(_ id: String) -> Bool {
         state.activeConnectionID == id
     }
