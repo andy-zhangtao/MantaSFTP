@@ -1,0 +1,73 @@
+//
+//  BrowserViewModel.swift
+//  MantaSFTP
+//
+//  文件浏览的 view model。持有当前路径、文件列表、加载状态。
+//  调 SFTPSession.list(I/O),不单测。
+//
+
+import SwiftUI
+
+@Observable
+final class BrowserViewModel {
+    var entries: [RemoteEntry] = []
+    var currentPath = "/"
+    var isLoading = false
+    var errorMessage: String?
+
+    private var session: SFTPSession?
+    private var navigationStack: [String] = []  // 浏览历史,用于后退
+
+    /// 绑定到指定连接的 SFTP 会话。
+    func configure(session: SFTPSession, initialPath: String?) {
+        self.session = session
+        self.currentPath = initialPath ?? "/"
+        self.navigationStack = []
+    }
+
+    /// 加载当前目录的文件列表。
+    func loadCurrent() async {
+        guard let session = session else { return }
+        isLoading = true
+        errorMessage = nil
+        do {
+            entries = try await session.list(path: currentPath)
+        } catch {
+            errorMessage = error.localizedDescription
+            entries = []
+        }
+        isLoading = false
+    }
+
+    /// 进入子目录。
+    func enterDirectory(_ entry: RemoteEntry) {
+        navigationStack.append(currentPath)
+        currentPath = entry.path
+        Task { await loadCurrent() }
+    }
+
+    /// 后退到上级目录。
+    func goBack() {
+        guard let previous = navigationStack.popLast() else {
+            // 没有历史,尝试父目录
+            if let parent = SFTPPath.parent(of: currentPath) {
+                currentPath = parent
+                Task { await loadCurrent() }
+            }
+            return
+        }
+        currentPath = previous
+        Task { await loadCurrent() }
+    }
+
+    /// 刷新当前目录。
+    func refresh() {
+        Task { await loadCurrent() }
+    }
+
+    /// 当前路径的面包屑组件。
+    var breadcrumbs: [String] {
+        let trimmed = SFTPPath.trimTrailingSlash(currentPath)
+        return trimmed.split(separator: "/").map(String.init)
+    }
+}
