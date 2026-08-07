@@ -6,13 +6,13 @@
 //
 //  分层:
 //  - HostKeyPolicy:纯逻辑决策函数,可单测(是否连接/是否风险)。
-//  - HostKeyVerifier:I/O 层,调 libssh2 known_hosts API,靠手动验证。
+//  - HostKeyVerifier:I/O 层,用指纹手动比对(不用 libssh2 known_hosts API,
+//    因为 knownhost_check 期望 base64 key 而非 hash,容易出错)。
 //
-//  libssh2 流程(修正 M1 骨架错误,没有 libssh2_session_known_hosts):
-//  1. libssh2_session_handshake 后,libssh2_hostkey_hash(session, HASH_SHA256) 拿服务器 key。
-//  2. libssh2_knownhost_init(session) 建集合。
-//  3. libssh2_knownhost_readfile(hosts, "~/.ssh/known_hosts", OPENSSH) 加载。
-//  4. libssh2_knownhost_check(host, key, ...) 返回 MATCH/MISMATCH/NOTFOUND/FAILURE。
+//  策略:
+//  1. handshake 后用 libssh2_hostkey_hash(SHA256) 拿服务器指纹。
+//  2. 从 Application Support/MantaSFTP/known_hosts 读已存指纹。
+//  3. 比对:匹配放行;不匹配告警;首次记录。
 //
 
 import Foundation
@@ -47,61 +47,84 @@ public enum HostKeyDecision: Equatable {
     case trusted              // 已知且匹配
     case trustFirstTime       // 首次连接(用户需确认)
     case mismatch(previousFingerprint: String)  // 不匹配(危险)
-    case rejected             // 用户拒绝
+    case rejected             // 校验失败
 }
 
-/// 主机密钥校验器(I/O 层,调 libssh2)。
+/// 主机密钥校验器。
+/// 用指纹手动比对,存储在 Application Support/MantaSFTP/known_hosts.txt。
 public final class HostKeyVerifier {
 
-    /// known_hosts 文件路径,默认 ~/.ssh/known_hosts。
+    /// known_hosts 文件路径。
     private let knownHostsPath: String
+
+    /// 当前服务器指纹(verify 后可用)。
+    public private(set) var currentFingerprint: String = ""
 
     public init(knownHostsPath: String? = nil) {
         if let path = knownHostsPath {
             self.knownHostsPath = path
         } else {
-            let home = NSHomeDirectory()
-            self.knownHostsPath = "\(home)/.ssh/known_hosts"
+            let appSupport = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
+                ?? URL(fileURLWithPath: NSTemporaryDirectory())
+            let dir = appSupport.appendingPathComponent("MantaSFTP", isDirectory: true)
+            self.knownHostsPath = dir.appendingPathComponent("known_hosts.txt").path
         }
     }
 
     /// 校验 session 的 host key。
-    /// - Parameters:
-    ///   - session: 已完成 handshake 的 libssh2 session。
-    ///   - host: 主机名(用于 known_hosts 匹配)。
-    /// - Returns: 校验决策。
     public func verify(session: OpaquePointer, host: String) -> HostKeyDecision {
-        // 拿服务器 host key 的 SHA256 哈希
+        // 拿服务器 host key 的 SHA256 哈希(32 字节)
         guard let hashPtr = libssh2_hostkey_hash(session, LIBSSH2_HOSTKEY_HASH_SHA256) else {
             return .rejected
         }
-        let fingerprint = fingerprintString(from: hashPtr, length: 32) // SHA256 = 32 bytes
+        currentFingerprint = fingerprintString(from: hashPtr, length: 32)
 
-        // 加载 known_hosts
-        guard let hosts = libssh2_knownhost_init(session) else {
-            return .trustFirstTime  // 无法加载,按首次处理(保守)
+        // 加载已存指纹
+        let knownHosts = loadKnownHosts()
+
+        if let storedFingerprint = knownHosts[host] {
+            if storedFingerprint == currentFingerprint {
+                return .trusted
+            } else {
+                return .mismatch(previousFingerprint: storedFingerprint)
+            }
+        } else {
+            return .trustFirstTime
         }
-        defer { libssh2_knownhost_free(hosts) }
+    }
 
-        // 尝试读文件(不存在则首次)
-        let readFileResult = libssh2_knownhost_readfile(hosts, knownHostsPath, LIBSSH2_KNOWNHOST_FILE_OPENSSH)
-        let hasKnownHosts = readFileResult >= 0
+    /// 用户确认信任后,把当前 host key 指纹持久化。
+    public func trustAndPersist(session: OpaquePointer, host: String) {
+        var knownHosts = loadKnownHosts()
+        knownHosts[host] = currentFingerprint
+        saveKnownHosts(knownHosts)
+    }
 
-        // 校验
-        var store: UnsafeMutablePointer<libssh2_knownhost>? = nil
-        let typemask = Int32(LIBSSH2_KNOWNHOST_TYPE_PLAIN | LIBSSH2_KNOWNHOST_KEYENC_RAW | LIBSSH2_KNOWNHOST_KEY_SSHRSA)
-        let checkResult = libssh2_knownhost_check(hosts, host, hashPtr, 32, typemask, &store)
+    // MARK: - Private: 指纹文件读写
 
-        switch checkResult {
-        case LIBSSH2_KNOWNHOST_CHECK_MATCH:
-            return .trusted
-        case LIBSSH2_KNOWNHOST_CHECK_NOTFOUND:
-            return hasKnownHosts ? .trustFirstTime : .trustFirstTime
-        case LIBSSH2_KNOWNHOST_CHECK_MISMATCH:
-            return .mismatch(previousFingerprint: fingerprint)
-        default:
-            return hasKnownHosts ? .rejected : .trustFirstTime
+    /// 加载 known_hosts 文件(host:fingerprint 键值对)。
+    private func loadKnownHosts() -> [String: String] {
+        guard let content = try? String(contentsOfFile: knownHostsPath, encoding: .utf8) else {
+            return [:]
         }
+        var result: [String: String] = [:]
+        for line in content.split(separator: "\n") {
+            let parts = line.split(separator: "|", maxSplits: 1)
+            if parts.count == 2 {
+                result[String(parts[0])] = String(parts[1])
+            }
+        }
+        return result
+    }
+
+    /// 保存 known_hosts 文件。
+    private func saveKnownHosts(_ hosts: [String: String]) {
+        let dir = (knownHostsPath as NSString).deletingLastPathComponent
+        try? FileManager.default.createDirectory(atPath: dir, withIntermediateDirectories: true)
+        let content = hosts.sorted { $0.key < $1.key }
+            .map { "\($0.key)|\($0.value)" }
+            .joined(separator: "\n")
+        try? content.write(toFile: knownHostsPath, atomically: true, encoding: .utf8)
     }
 
     /// 把字节数组转成指纹字符串(aa:bb:cc 格式)。

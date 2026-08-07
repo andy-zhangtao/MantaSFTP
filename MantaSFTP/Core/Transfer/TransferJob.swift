@@ -29,6 +29,7 @@ public final class TransferJob: Identifiable {
     public var phase: Phase = .queued
     public var transferredBytes: Int64 = 0
     public var error: String?
+    public var resumeToken: ResumeToken?
 
     /// 暂停挂起点。
     private var pauseCont: CheckedContinuation<Void, Never>?

@@ -43,13 +43,17 @@ func runVerification() async {
 
     let profile = ConnectionProfile(
         id: "verify", name: "verify", host: host, port: port,
-        user: user, authMethod: .publicKey, defaultRemotePath: testDir
+        user: user, authMethod: .publicKey,
+        privateKeyPath: privateKeyPath, defaultRemotePath: testDir
     )
     let credentials = Credentials(password: nil, privateKeyPath: privateKeyPath, passphrase: nil)
 
     do {
-        log("[2/6] 连接 + 认证...")
-        try await session.connect(profile: profile, credentials: credentials)
+        log("[2/6] 连接 + 认证... (含 host key 校验)")
+        // 验证脚本场景:无 UI 回调,首次信任自动放行
+        log("")
+        // 验证脚本场景:无 UI 回调,首次信任自动放行
+        try await session.connect(profile: profile, credentials: credentials, hostKeyConfirmation: nil)
         log("  ✅ 连接成功")
     } catch {
         log("  ❌ 连接失败: \(error)")

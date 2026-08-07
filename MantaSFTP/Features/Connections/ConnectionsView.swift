@@ -3,6 +3,7 @@
 //  MantaSFTP
 //
 //  侧边栏连接列表。展示已保存连接,点击选中,右键删除,+ 新建。
+//  密码/passphrase 存 Keychain,配置存 Application Support。
 //
 
 import SwiftUI
@@ -22,11 +23,10 @@ struct ConnectionsView: View {
                         .foregroundStyle(.secondary)
                     Text(connection.name)
                     Spacer()
-                    if state.activeSessions[connection.id] != nil {
-                        Circle()
-                            .fill(.green)
-                            .frame(width: 6, height: 6)
-                    }
+                    Circle()
+                        .fill(.green)
+                        .frame(width: 6, height: 6)
+                        .opacity(isConnected(connection.id) ? 1 : 0)
                 }
                 .tag(connection.id)
                 .contextMenu {
@@ -47,11 +47,17 @@ struct ConnectionsView: View {
             }
         }
         .sheet(isPresented: $showingForm) {
-            ConnectionFormView { profile, password in
+            ConnectionFormView { profile, password, passphrase in
+                // 保存连接配置
                 state.addConnection(profile)
+                // 密码/passphrase 存 Keychain
                 if let pw = password {
-                    state.passwordStore[profile.id] = pw
+                    Credentials.savePassword(pw, for: profile.id)
                 }
+                if let pp = passphrase {
+                    Credentials.savePassphrase(pp, for: profile.id)
+                }
+                // 自动选中
                 state.activeConnectionID = profile.id
             }
         }
@@ -64,5 +70,11 @@ struct ConnectionsView: View {
                 )
             }
         }
+    }
+
+    /// 检查连接是否已建立会话(简化判断:M4 统一用 sessionPool 后,无法直接查;
+    /// 这里用 activeConnectionID 作为近似)。
+    private func isConnected(_ id: String) -> Bool {
+        state.activeConnectionID == id
     }
 }
