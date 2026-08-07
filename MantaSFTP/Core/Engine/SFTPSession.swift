@@ -29,7 +29,13 @@ public final class SFTPSession: @unchecked Sendable {
     // MARK: - 连接与认证
 
     /// 连接并认证。
-    public func connect(profile: ConnectionProfile, credentials: Credentials) async throws {
+    /// - Parameter hostKeyConfirmation: host key 需要用户确认时调用,
+    ///   参数为 (host, fingerprint, isMismatch),返回 true 表示信任。
+    public func connect(
+        profile: ConnectionProfile,
+        credentials: Credentials,
+        hostKeyConfirmation: ((String, String, Bool) async -> Bool)? = nil
+    ) async throws {
         // 1. TCP 连接
         fd = try await bridge.connectSocket(host: profile.host, port: profile.port)
 
@@ -39,8 +45,41 @@ public final class SFTPSession: @unchecked Sendable {
         // 3. SSH 握手
         try await bridge.handshake(session: session!, fd: fd)
 
-        // 4. host key 校验(首次信任策略,M4 补完整交互)
-        // M2: 先放行,完整 known_hosts 校验在 M4
+        // 4. host key 校验
+        let verifier = HostKeyVerifier()
+        let decision = verifier.verify(session: session!, host: profile.host)
+        switch decision {
+        case .trusted:
+            break  // 已知且匹配,放行
+        case .trustFirstTime:
+            // 首次连接,需要用户确认
+            let fingerprint = verifier.currentFingerprint
+            if let handler = hostKeyConfirmation {
+                let accepted = await handler(profile.host, fingerprint, false)
+                if !accepted {
+                    throw SFTPError.handshakeFailed("用户拒绝了主机密钥")
+                }
+                // 用户信任,持久化到 known_hosts
+                verifier.trustAndPersist(session: session!, host: profile.host)
+            } else {
+                // 无 UI 回调(M4 验证脚本场景),首次信任放行
+                verifier.trustAndPersist(session: session!, host: profile.host)
+            }
+        case .mismatch(let previousFingerprint):
+            // 密钥不匹配,可能中间人,必须用户确认
+            if let handler = hostKeyConfirmation {
+                let accepted = await handler(profile.host, previousFingerprint, true)
+                if !accepted {
+                    throw SFTPError.handshakeFailed("主机密钥不匹配,用户拒绝连接")
+                }
+                verifier.trustAndPersist(session: session!, host: profile.host)
+            } else {
+                throw SFTPError.handshakeFailed("主机密钥不匹配: \(previousFingerprint)")
+            }
+        case .rejected:
+            throw SFTPError.handshakeFailed("主机密钥校验被拒绝")
+        }
+
 
         // 5. 认证
         switch profile.authMethod {
@@ -57,8 +96,7 @@ public final class SFTPSession: @unchecked Sendable {
                                            publicKeyPath: nil, privateKeyPath: keyPath,
                                            passphrase: credentials.passphrase)
         case .agent:
-            // M4 实现 ssh-agent 认证
-            throw SFTPError.authFailed("ssh-agent 认证待实现(M4)")
+            throw SFTPError.authFailed("ssh-agent 认证待实现(M5)")
         }
 
         // 6. 初始化 SFTP 子系统
@@ -129,63 +167,76 @@ public final class SFTPSession: @unchecked Sendable {
     }
 
     /// 上传本地文件,带进度回调与断点续传 offset。
-    /// - Parameter progress: 返回 false 中止传输。
+    /// - Parameters:
+    ///   - progress: 返回 false 中止传输。
+    ///   - shouldSuspend: 每块传输后检查,返回 true 则挂起(暂停)。
     public func upload(
         local: URL,
         remote: String,
         resumeOffset: Int64 = 0,
-        progress: @escaping (Int64) -> Bool
+        progress: @escaping (Int64) -> Bool,
+        shouldSuspend: @escaping () -> Bool = { false }
     ) async throws {
         guard let sftp = sftp else { throw SFTPError.sftpInitFailed("SFTP 未初始化") }
 
         let fileHandle = try FileHandle(forReadingFrom: local)
         defer { try? fileHandle.close() }
 
-        // 如果有 resumeOffset,定位本地文件
         if resumeOffset > 0 {
             try fileHandle.seek(toOffset: UInt64(resumeOffset))
         }
 
-        try await bridge.performThrowing {
-            // 打开远端文件:写 + 创建 + 截断(无续传)或写 + 创建(有续传)
+        // 打开远端文件(在串行队列上)
+        let handle: OpaquePointer = try await bridge.performThrowing {
             let flags: UInt
             if resumeOffset > 0 {
                 flags = UInt(LIBSSH2_FXF_WRITE) | UInt(LIBSSH2_FXF_CREAT)
             } else {
                 flags = UInt(LIBSSH2_FXF_WRITE) | UInt(LIBSSH2_FXF_CREAT) | UInt(LIBSSH2_FXF_TRUNC)
             }
-
-            guard let handle = libssh2_sftp_open_ex(sftp, remote, UInt32(remote.utf8.count),
-                                                     flags, 0o644, Int32(LIBSSH2_SFTP_OPENFILE)) else {
+            guard let h = libssh2_sftp_open_ex(sftp, remote, UInt32(remote.utf8.count),
+                                                 flags, 0o644, Int32(LIBSSH2_SFTP_OPENFILE)) else {
                 throw SFTPError.openFailed("无法打开远端文件 \(remote)")
             }
-            defer { libssh2_sftp_close_handle(handle) }
-
-            // 续传:seek 到 offset
             if resumeOffset > 0 {
-                libssh2_sftp_seek64(handle, libssh2_uint64_t(resumeOffset))
+                libssh2_sftp_seek64(h, libssh2_uint64_t(resumeOffset))
             }
+            return OpaquePointer(bitPattern: Int(bitPattern: h))!
+        }
 
-            var totalSent = resumeOffset
+        var totalSent = resumeOffset
 
-            while true {
-                let data = fileHandle.readData(ofLength: self.chunkSize)
-                if data.isEmpty { break }
+        // 传输循环:每块在串行队列上写,循环本身在 async 上下文(可检查暂停)
+        while true {
+            let data = fileHandle.readData(ofLength: chunkSize)
+            if data.isEmpty { break }
 
-                let bytesWritten = data.withUnsafeBytes { (rawBuf: UnsafeRawBufferPointer) -> ssize_t in
+            let bytesWritten: ssize_t = try await bridge.performThrowing {
+                data.withUnsafeBytes { (rawBuf: UnsafeRawBufferPointer) -> ssize_t in
                     guard let base = rawBuf.baseAddress else { return 0 }
                     return libssh2_sftp_write(handle, base.assumingMemoryBound(to: CChar.self), data.count)
                 }
+            }
 
-                if bytesWritten < 0 {
-                    throw SFTPError.writeFailed("写入失败 (rc=\(bytesWritten))")
+            if bytesWritten < 0 {
+                throw SFTPError.writeFailed("写入失败 (rc=\(bytesWritten))")
+            }
+
+            totalSent += Int64(bytesWritten)
+            let shouldContinue = progress(totalSent)
+            if !shouldContinue { break }
+
+            // 检查暂停:挂起直到恢复或取消
+            if shouldSuspend() {
+                await withCheckedContinuation { cont in
+                    self.suspendContinuation = cont
                 }
-
-                totalSent += Int64(bytesWritten)
-                let shouldContinue = progress(totalSent)
-                if !shouldContinue { break }
+                // 恢复后继续;如果被取消,shouldSuspend 下次会返回 false
             }
         }
+
+        // 同步关闭句柄
+        await bridge.perform { libssh2_sftp_close_handle(handle) }
     }
 
     /// 下载远端文件,带进度回调与断点续传 offset。
@@ -193,21 +244,16 @@ public final class SFTPSession: @unchecked Sendable {
         remote: String,
         local: URL,
         resumeOffset: Int64 = 0,
-        progress: @escaping (Int64, Int64) -> Bool
+        progress: @escaping (Int64, Int64) -> Bool,
+        shouldSuspend: @escaping () -> Bool = { false }
     ) async throws {
         guard let sftp = sftp else { throw SFTPError.sftpInitFailed("SFTP 未初始化") }
 
-        // 先 stat 拿文件大小(进度分母)
         let fileStat = try await stat(path: remote)
         let totalSize = fileStat.size
 
-        // 准备本地文件
         let fm = FileManager.default
-        if resumeOffset == 0 {
-            // 全新下载:覆盖创建
-            fm.createFile(atPath: local.path, contents: nil)
-        } else if !fm.fileExists(atPath: local.path) {
-            // 续传但本地文件不存在:从头开始
+        if resumeOffset == 0 || !fm.fileExists(atPath: local.path) {
             fm.createFile(atPath: local.path, contents: nil)
         }
 
@@ -218,39 +264,59 @@ public final class SFTPSession: @unchecked Sendable {
             try fileHandle.seek(toOffset: UInt64(resumeOffset))
         }
 
-        try await bridge.performThrowing {
+        // 打开远端文件(在串行队列上)
+        let handle: OpaquePointer = try await bridge.performThrowing {
             let readFlags = UInt(LIBSSH2_FXF_READ)
-            guard let handle = libssh2_sftp_open_ex(sftp, remote, UInt32(remote.utf8.count),
-                                                     readFlags, 0, Int32(LIBSSH2_SFTP_OPENFILE)) else {
+            guard let h = libssh2_sftp_open_ex(sftp, remote, UInt32(remote.utf8.count),
+                                                 readFlags, 0, Int32(LIBSSH2_SFTP_OPENFILE)) else {
                 throw SFTPError.openFailed("无法打开远端文件 \(remote)")
             }
-            defer { libssh2_sftp_close_handle(handle) }
-
             if resumeOffset > 0 {
-                libssh2_sftp_seek64(handle, libssh2_uint64_t(resumeOffset))
+                libssh2_sftp_seek64(h, libssh2_uint64_t(resumeOffset))
+            }
+            return OpaquePointer(bitPattern: Int(bitPattern: h))!
+        }
+
+        var totalRead = resumeOffset
+        let buffer = UnsafeMutablePointer<CChar>.allocate(capacity: chunkSize)
+        defer { buffer.deallocate() }
+
+        // 传输循环
+        while true {
+            let bytesRead: ssize_t = try await bridge.performThrowing {
+                libssh2_sftp_read(handle, buffer, self.chunkSize)
             }
 
-            var totalRead = resumeOffset
-            var buffer = [CChar](repeating: 0, count: self.chunkSize)
+            if bytesRead == 0 { break }
+            if bytesRead < 0 {
+                throw SFTPError.readFailed("读取失败 (rc=\(bytesRead))")
+            }
 
-            while true {
-                let bytesRead = buffer.withUnsafeMutableBufferPointer { bufPtr -> ssize_t in
-                    libssh2_sftp_read(handle, bufPtr.baseAddress, self.chunkSize)
+            let data = Data(bytes: buffer, count: bytesRead)
+            try fileHandle.write(contentsOf: data)
+
+            totalRead += Int64(bytesRead)
+            let shouldContinue = progress(totalRead, totalSize)
+            if !shouldContinue { break }
+
+            // 检查暂停
+            if shouldSuspend() {
+                await withCheckedContinuation { cont in
+                    self.suspendContinuation = cont
                 }
-
-                if bytesRead == 0 { break }  // EOF
-                if bytesRead < 0 {
-                    throw SFTPError.readFailed("读取失败 (rc=\(bytesRead))")
-                }
-
-                let data = Data(bytes: buffer, count: bytesRead)
-                try fileHandle.write(contentsOf: data)
-
-                totalRead += Int64(bytesRead)
-                let shouldContinue = progress(totalRead, totalSize)
-                if !shouldContinue { break }
             }
         }
+
+        await bridge.perform { libssh2_sftp_close_handle(handle) }
+    }
+
+    /// 暂停挂起点(由外部 resume 唤醒)。
+    private var suspendContinuation: CheckedContinuation<Void, Never>?
+
+    /// 唤醒暂停的传输。
+    public func resumeTransfer() {
+        suspendContinuation?.resume()
+        suspendContinuation = nil
     }
 
     // MARK: - RemoteFilesystem 协议

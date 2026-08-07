@@ -36,7 +36,12 @@ public final class SSHSessionPool: @unchecked Sendable {
     public init() {}
 
     /// 获取或创建指定身份的 SFTP 会话。
-    public func session(for profile: ConnectionProfile, credentials: Credentials) async throws -> SFTPSession {
+    /// - Parameter hostKeyConfirmation: host key 校验需要用户确认时的回调。
+    public func session(
+        for profile: ConnectionProfile,
+        credentials: Credentials,
+        hostKeyConfirmation: ((String, String, Bool) async -> Bool)?
+    ) async throws -> SFTPSession {
         let id = Identity(host: profile.host, port: profile.port, user: profile.user)
         lock.lock()
         if let existing = sessions[id] {
@@ -46,7 +51,11 @@ public final class SSHSessionPool: @unchecked Sendable {
         lock.unlock()
 
         let session = SFTPSession()
-        try await session.connect(profile: profile, credentials: credentials)
+        try await session.connect(
+            profile: profile,
+            credentials: credentials,
+            hostKeyConfirmation: hostKeyConfirmation
+        )
 
         lock.lock()
         sessions[id] = session

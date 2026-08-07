@@ -15,13 +15,12 @@ import Foundation
 public protocol RemoteFilesystem: AnyObject {
     func list(path: String) async throws -> [RemoteEntry]
     func stat(path: String) async throws -> RemoteFileStat
-    func upload(local: URL, remote: String, resumeOffset: Int64, progress: @escaping (Int64) -> Bool) async throws
-    func download(remote: String, local: URL, resumeOffset: Int64, progress: @escaping (Int64, Int64) -> Bool) async throws
+    func upload(local: URL, remote: String, resumeOffset: Int64, progress: @escaping (Int64) -> Bool, shouldSuspend: @escaping () -> Bool) async throws
+    func download(remote: String, local: URL, resumeOffset: Int64, progress: @escaping (Int64, Int64) -> Bool, shouldSuspend: @escaping () -> Bool) async throws
     func rename(from: String, to: String) async throws
     func makeDirectory(at: String) async throws
     func remove(at: String) async throws
 }
 
 /// SFTPSession 已直接实现上述方法,符合 RemoteFilesystem 协议。
-/// 这里用 extension 声明遵循关系(方法在 SFTPSession.swift 中实现)。
 extension SFTPSession: RemoteFilesystem {}

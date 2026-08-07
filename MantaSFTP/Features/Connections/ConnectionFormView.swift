@@ -4,8 +4,8 @@
 //
 //  新建/编辑连接的表单弹窗(sheet)。
 //
-//  填写:名称/host/port/user/密码/认证方式。
-//  点"连接"保存配置 + 回调(由父视图触发连接)。
+//  填写:名称/host/port/user/密码/认证方式/私钥路径。
+//  点"连接"保存配置 + 密码/passphrase 存 Keychain + 回调。
 //
 
 import SwiftUI
@@ -13,13 +13,15 @@ import SwiftUI
 struct ConnectionFormView: View {
     @Environment(\.dismiss) private var dismiss
 
-    var onSave: (ConnectionProfile, String?) -> Void
+    /// 回调:(profile, password, passphrase)
+    var onSave: (ConnectionProfile, String?, String?) -> Void
 
     @State private var name = ""
     @State private var host = ""
     @State private var port = 22
     @State private var user = ""
     @State private var password = ""
+    @State private var passphrase = ""
     @State private var authMethod: ConnectionProfile.AuthMethod = .password
     @State private var privateKeyPath = ""
     @State private var defaultRemotePath = "/"
@@ -53,8 +55,9 @@ struct ConnectionFormView: View {
                     if authMethod == .password {
                         SecureField("密码", text: $password)
                     } else {
-                        TextField("私钥路径", text: $privateKeyPath)
+                        TextField("私钥路径(如 ~/.ssh/id_rsa)", text: $privateKeyPath)
                             .textFieldStyle(.roundedBorder)
+                        SecureField("私钥口令(可选)", text: $passphrase)
                     }
                 }
             }
@@ -65,14 +68,17 @@ struct ConnectionFormView: View {
                     .keyboardShortcut(.cancelAction)
                 Spacer()
                 Button("连接") {
+                    let expandedKeyPath = expandTilde(privateKeyPath)
                     let profile = ConnectionProfile(
                         id: ConnectionProfileStore.generateID(),
                         name: name, host: host, port: port,
                         user: user, authMethod: authMethod,
+                        privateKeyPath: authMethod == .publicKey ? expandedKeyPath : nil,
                         defaultRemotePath: defaultRemotePath.isEmpty ? nil : defaultRemotePath
                     )
                     let pw = authMethod == .password ? password : nil
-                    onSave(profile, pw)
+                    let pp = authMethod == .publicKey && !passphrase.isEmpty ? passphrase : nil
+                    onSave(profile, pw, pp)
                     dismiss()
                 }
                 .keyboardShortcut(.defaultAction)
@@ -80,10 +86,18 @@ struct ConnectionFormView: View {
             }
         }
         .padding()
-        .frame(width: 480, height: 420)
+        .frame(width: 480, height: 460)
+    }
+
+    /// 展开 ~ 为完整路径。
+    private func expandTilde(_ path: String) -> String {
+        if path.hasPrefix("~") {
+            return NSString(string: path).expandingTildeInPath
+        }
+        return path
     }
 }
 
 #Preview {
-    ConnectionFormView { _, _ in }
+    ConnectionFormView { _, _, _ in }
 }

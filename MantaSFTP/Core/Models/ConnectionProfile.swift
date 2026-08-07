@@ -15,6 +15,7 @@ public struct ConnectionProfile: Identifiable, Codable, Hashable {
     public var port: Int
     public var user: String
     public var authMethod: AuthMethod
+    public var privateKeyPath: String?
     public var defaultRemotePath: String?
 
     public enum AuthMethod: String, Codable {
@@ -24,13 +25,15 @@ public struct ConnectionProfile: Identifiable, Codable, Hashable {
     }
 
     public init(id: String, name: String, host: String, port: Int = 22,
-                user: String, authMethod: AuthMethod, defaultRemotePath: String? = nil) {
+                user: String, authMethod: AuthMethod,
+                privateKeyPath: String? = nil, defaultRemotePath: String? = nil) {
         self.id = id
         self.name = name
         self.host = host
         self.port = port
         self.user = user
         self.authMethod = authMethod
+        self.privateKeyPath = privateKeyPath
         self.defaultRemotePath = defaultRemotePath
     }
 }
