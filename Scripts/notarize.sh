@@ -89,6 +89,7 @@ echo ""
 
 echo "=== [1/7] xcodebuild archive (Release) ==="
 rm -rf "$ARCHIVE_PATH"
+set +e
 xcodebuild archive \
     -project "$PROJECT" \
     -scheme "$SCHEME" \
@@ -97,10 +98,13 @@ xcodebuild archive \
     -destination 'generic/platform=macOS' \
     CODE_SIGN_IDENTITY="Developer ID Application" \
     DEVELOPMENT_TEAM="N33BWHJDRQ" \
-    2>&1 | tail -5
+    > "$ROOT_DIR/build/archive.log" 2>&1
+ARCHIVE_RC=$?
+set -e
+tail -3 "$ROOT_DIR/build/archive.log"
 
-if [ ! -d "$ARCHIVE_PATH" ]; then
-    echo "❌ Archive 失败"
+if [ $ARCHIVE_RC -ne 0 ] || [ ! -d "$ARCHIVE_PATH" ]; then
+    echo "❌ Archive 失败 (退出码 $ARCHIVE_RC),查看日志: $ROOT_DIR/build/archive.log"
     exit 1
 fi
 echo "✓ Archive 完成: $ARCHIVE_PATH"
@@ -129,14 +133,18 @@ cat > "$EXPORT_OPTIONS" << PLIST
 PLIST
 
 rm -rf "$EXPORT_DIR"
+set +e
 xcodebuild -exportArchive \
     -archivePath "$ARCHIVE_PATH" \
     -exportOptionsPlist "$EXPORT_OPTIONS" \
     -exportPath "$EXPORT_DIR" \
-    2>&1 | tail -5
+    > "$ROOT_DIR/build/export.log" 2>&1
+EXPORT_RC=$?
+set -e
+tail -3 "$ROOT_DIR/build/export.log"
 
-if [ ! -d "$APP_PATH" ]; then
-    echo "❌ 导出失败"
+if [ $EXPORT_RC -ne 0 ] || [ ! -d "$APP_PATH" ]; then
+    echo "❌ 导出失败 (退出码 $EXPORT_RC),查看日志: $ROOT_DIR/build/export.log"
     exit 1
 fi
 echo "✓ 导出完成: $APP_PATH"
@@ -145,11 +153,13 @@ echo ""
 # ─── 3. 验证签名 ─────────────────────────────────────────
 
 echo "=== [3/7] 验证代码签名 ==="
-codesign --verify --deep --strict --verbose=2 "$APP_PATH" 2>&1 | head -5
-if [ $? -eq 0 ]; then
+# 不用管道截断(codesign --verbose 输出到 stderr,管道断裂会导致 SIGPIPE 退出码非零)
+if codesign --verify --deep --strict "$APP_PATH" 2>/dev/null; then
     echo "✓ 代码签名验证通过"
 else
     echo "❌ 代码签名验证失败"
+    echo "   详细信息:"
+    codesign --verify --deep --strict --verbose=2 "$APP_PATH" 2>&1
     exit 1
 fi
 echo ""
