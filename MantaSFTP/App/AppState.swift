@@ -42,8 +42,17 @@ public final class AppState {
     /// 连接测试状态(按 connectionID)。
     public var testStatuses: [String: ConnectionTestStatus] = [:]
 
+    /// 连接重试计数。点击"连接"按钮时 +1,
+    /// BrowserView 的 .task(id:) 依赖此值,强制重新连接(即使 activeConnectionID 没变)。
+    public var connectionAttempt = 0
+
     public init() {
         connections = ConnectionProfileStore.loadAll()
+    }
+
+    /// 触发一次强制重新连接(activeConnectionID 未变时也生效)。
+    public func forceReconnect() {
+        connectionAttempt += 1
     }
 
     /// 保存连接配置到磁盘。

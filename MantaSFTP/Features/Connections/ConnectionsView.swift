@@ -105,10 +105,16 @@ struct ConnectionsView: View {
 
     // MARK: - 操作
 
+    /// 连接到指定节点。
+    /// 设置 activeConnectionID 并触发强制重连:
+    /// 如果节点已选中(activeConnectionID 未变),SwiftUI 不会重建 BrowserView,
+    /// 必须通过 connectionAttempt 计数强制 .task(id:) 重新执行。
     private func connectTo(_ id: String) {
         withAnimation(Animations.spring) {
             state.activeConnectionID = id
         }
+        // 即使 activeConnectionID 没变,也强制 BrowserView 重新连接
+        state.forceReconnect()
     }
 
     // MARK: - Sheets

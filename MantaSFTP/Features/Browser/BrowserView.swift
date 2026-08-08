@@ -103,7 +103,9 @@ struct BrowserView: View {
         .animation(Animations.spring, value: viewModel.currentPath)
         .animation(Animations.spring, value: isDropTargeted)
         .animation(Animations.spring, value: viewModel.isLoading)
-        .task(id: connection.id) {
+        // id 组合 connection.id + connectionAttempt:
+        // 点击"连接"按钮时 connectionAttempt 变化,强制重新 setupSession
+        .task(id: "\(connection.id)#\(state.connectionAttempt)") {
             await setupSession()
         }
         .fileImporter(isPresented: $showingUploadPicker, allowedContentTypes: [.data], allowsMultipleSelection: true) { result in
@@ -173,6 +175,7 @@ struct BrowserView: View {
     // MARK: - 操作
 
     private func setupSession() async {
+        browserLogger.info("setupSession: connecting to \(connection.name) (\(connection.host):\(connection.port)) defaultPath=\(connection.defaultRemotePath ?? "nil")")
         state.transferQueue.activeConnectionID = connection.id
         state.transferQueue.sessionProvider = { [weak state] connID in
             try await state!.session(for: connID)
@@ -180,10 +183,20 @@ struct BrowserView: View {
 
         do {
             let session = try await state.session(for: connection.id)
+            browserLogger.info("setupSession: connected, loading default path")
             viewModel.configure(session: session, initialPath: connection.defaultRemotePath)
             await viewModel.loadCurrent()
         } catch {
+            browserLogger.error("setupSession: FAILED \(error.localizedDescription)")
+            // 失败反馈显示在右侧(持久),而非只 toast(3 秒消失)
+            viewModel.setConnectionError(error.localizedDescription)
             state.errorToast = AppState.ErrorToast(message: error.localizedDescription)
+
+            // 会话可能已失效(如断开重连),清理连接池让下次重新连接
+            let identity = SSHSessionPool.Identity(
+                host: connection.host, port: connection.port, user: connection.user
+            )
+            state.sessionPool.invalidate(identity)
         }
     }
 
