@@ -10,6 +10,9 @@
 //  - 折叠:Animations.spring
 //  - 状态图标:symbolEffect(.bounce) 完成,contentTransition(.symbolEffect(.replace)) 暂停/恢复
 //
+//  M6:
+//  - 失败任务高亮(红色背景) + 错误信息 + 重试按钮(断点续传)
+//
 
 import SwiftUI
 
@@ -77,7 +80,7 @@ struct TransferPanelView: View {
                         }
                         .padding(4)
                     }
-                    .frame(maxHeight: 150)
+                    .frame(maxHeight: 180)
                     .transition(.opacity)
                 }
             }
@@ -88,6 +91,7 @@ struct TransferPanelView: View {
 }
 
 private struct TransferRowView: View {
+    @Environment(AppState.self) private var state
     let job: TransferJob
 
     var body: some View {
@@ -100,6 +104,15 @@ private struct TransferRowView: View {
                 Text(job.localURL.lastPathComponent)
                     .lineLimit(1)
                     .font(.caption)
+
+                // 失败时显示错误信息
+                if job.phase == .failed, let error = job.error {
+                    Text(error)
+                        .font(.caption2)
+                        .foregroundStyle(.red)
+                        .lineLimit(2)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
 
                 HStack(spacing: 4) {
                     ProgressView(value: progress)
@@ -119,7 +132,17 @@ private struct TransferRowView: View {
             statusView
         }
         .padding(.horizontal, 8)
-        .padding(.vertical, 4)
+        .padding(.vertical, 6)
+        // 失败高亮:红色背景 + 边框,醒目提示
+        .background(
+            RoundedRectangle(cornerRadius: 6)
+                .fill(job.phase == .failed ? Color.red.opacity(0.12) : Color.clear)
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: 6)
+                .stroke(job.phase == .failed ? Color.red.opacity(0.5) : Color.clear, lineWidth: 1)
+        )
+        .animation(Animations.spring, value: job.phase)
     }
 
     private var progress: Double {
@@ -135,9 +158,24 @@ private struct TransferRowView: View {
                 .foregroundStyle(.green)
                 .symbolEffect(.bounce)
         case .failed:
-            Image(systemName: "xmark.circle.fill")
-                .foregroundStyle(.red)
-                .symbolEffect(.bounce)
+            HStack(spacing: 6) {
+                // 重试按钮(断点续传)
+                Button {
+                    withAnimation(Animations.listAnimation) {
+                        state.transferQueue.retry(job.id)
+                    }
+                } label: {
+                    Label("重试", systemImage: "arrow.clockwise")
+                        .font(.caption)
+                }
+                .buttonStyle(.bordered)
+                .controlSize(.small)
+                .tint(.red)
+
+                Image(systemName: "xmark.circle.fill")
+                    .foregroundStyle(.red)
+                    .symbolEffect(.bounce)
+            }
         case .cancelled:
             Image(systemName: "minus.circle")
                 .foregroundStyle(.secondary)

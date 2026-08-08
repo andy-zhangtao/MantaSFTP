@@ -53,6 +53,21 @@ public final class TransferQueue {
         jobs.first { $0.id == id }?.cancel()
     }
 
+    /// 重试失败的任务(断点续传)。
+    /// 把 failed 的 job 重置为 queued 并重新调度,
+    /// TransferExecutor 执行时会 stat 远端文件自动续传。
+    public func retry(_ id: UUID) {
+        logger.info("retry: job=\(id)")
+        guard let job = jobs.first(where: { $0.id == id }), job.phase == .failed else {
+            logger.info("retry: job not found or not failed, skipping")
+            return
+        }
+        job.phase = .queued
+        job.error = nil
+        // 保留 transferredBytes 作为续传进度显示
+        scheduleNext()
+    }
+
     /// 清除已完成/已取消的任务。
     public func clearFinished() {
         let before = jobs.count
