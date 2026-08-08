@@ -105,20 +105,27 @@ struct ConnectionsView: View {
 
     // MARK: - 操作
 
+    /// 连接到指定节点。
+    /// 设置 activeConnectionID 并触发强制重连:
+    /// 如果节点已选中(activeConnectionID 未变),SwiftUI 不会重建 BrowserView,
+    /// 必须通过 connectionAttempt 计数强制 .task(id:) 重新执行。
     private func connectTo(_ id: String) {
         withAnimation(Animations.spring) {
             state.activeConnectionID = id
         }
+        // 即使 activeConnectionID 没变,也强制 BrowserView 重新连接
+        state.forceReconnect()
     }
 
     // MARK: - Sheets
 
     private var newConnectionSheet: some View {
         ConnectionFormView(
-            onSave: { profile, password, passphrase in
+            onSave: { profile, password, passphrase, keyBookmark in
                 state.addConnection(profile)
                 if let pw = password { Credentials.savePassword(pw, for: profile.id) }
                 if let pp = passphrase { Credentials.savePassphrase(pp, for: profile.id) }
+                if let bm = keyBookmark { Credentials.savePrivateKeyBookmark(bm, for: profile.id) }
                 withAnimation(Animations.spring) {
                     state.activeConnectionID = profile.id
                 }
@@ -133,10 +140,11 @@ struct ConnectionsView: View {
 
     private func editConnectionSheet(for profile: ConnectionProfile) -> some View {
         ConnectionFormView(
-            onSave: { updatedProfile, password, passphrase in
+            onSave: { updatedProfile, password, passphrase, keyBookmark in
                 state.updateConnection(updatedProfile)
                 if let pw = password { Credentials.savePassword(pw, for: updatedProfile.id) }
                 if let pp = passphrase { Credentials.savePassphrase(pp, for: updatedProfile.id) }
+                if let bm = keyBookmark { Credentials.savePrivateKeyBookmark(bm, for: updatedProfile.id) }
             },
             onTest: { testProfile, password, passphrase in
                 await state.testConnection(profile: testProfile, password: password, passphrase: passphrase)

@@ -110,6 +110,24 @@ public final class TransferExecutor {
                 job.phase = .failed
             }
         }
+
+        // 上传后完整性校验:stat 远端文件,确认 size 与本地一致。
+        // 如果引擎层的短写处理/字节校验有遗漏,这里兜底。
+        if job.phase == .done {
+            do {
+                let remoteStat = try await session.stat(path: job.remotePath)
+                if remoteStat.size != job.totalBytes {
+                    logger.error("executeUpload: POST-CHECK FAILED remote size=\(remoteStat.size) != local size=\(job.totalBytes)")
+                    job.error = "上传后校验失败: 远端 \(remoteStat.size) 字节, 本地 \(job.totalBytes) 字节"
+                    job.phase = .failed
+                } else {
+                    logger.info("executeUpload: POST-CHECK OK remote size=\(remoteStat.size) matches local")
+                }
+            } catch {
+                logger.error("executeUpload: POST-CHECK stat failed: \(error.localizedDescription)")
+                // stat 失败不标记 failed(可能权限问题),仅记录
+            }
+        }
     }
 
     /// 执行下载任务。

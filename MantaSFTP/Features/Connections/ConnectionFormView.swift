@@ -17,8 +17,8 @@ import AppKit
 struct ConnectionFormView: View {
     @Environment(\.dismiss) private var dismiss
 
-    /// 回调:(profile, password, passphrase) -> 保存
-    var onSave: (ConnectionProfile, String?, String?) -> Void
+    /// 回调:(profile, password, passphrase, privateKeyBookmark) -> 保存
+    var onSave: (ConnectionProfile, String?, String?, Data?) -> Void
 
     /// 测试回调:(profile, password, passphrase) -> async
     var onTest: (ConnectionProfile, String?, String?) async -> ConnectionTestStatus
@@ -34,6 +34,7 @@ struct ConnectionFormView: View {
     @State private var passphrase = ""
     @State private var authMethod: ConnectionProfile.AuthMethod = .password
     @State private var privateKeyPath = ""
+    @State private var privateKeyBookmark: Data?
     @State private var defaultRemotePath = "/"
 
     @State private var testStatus: ConnectionTestStatus = .untested
@@ -129,7 +130,9 @@ struct ConnectionFormView: View {
                 Button(existingProfile == nil ? "保存" : "更新") {
                     let pw = authMethod == .password ? password : nil
                     let pp = authMethod == .publicKey && !passphrase.isEmpty ? passphrase : nil
-                    onSave(currentProfile, pw, pp)
+                    // 编辑模式未重新选私钥时,保留已有 bookmark
+                    let bookmark = privateKeyBookmark
+                    onSave(currentProfile, pw, pp, bookmark)
                     dismiss()
                 }
                 .keyboardShortcut(.defaultAction)
@@ -155,6 +158,10 @@ struct ConnectionFormView: View {
                 }
                 if let pp = Credentials.loadPassphrase(for: profile.id) {
                     passphrase = pp
+                }
+                // 编辑模式:预载已有私钥 bookmark(未重新选择时保留)
+                if let existing = Credentials.loadPrivateKeyBookmark(for: profile.id) {
+                    privateKeyBookmark = existing
                 }
             }
         }
@@ -210,9 +217,17 @@ struct ConnectionFormView: View {
         }
 
         if panel.runModal() == .OK, let url = panel.url {
-            // 获取安全作用域的书签并保存(M4 后续可持久化)
-            // M6: 直接用路径,沙盒下 NSOpenPanel 选择的文件会自动授权
+            // 生成 security-scoped bookmark。
+            // 沙盒下 App 重启后 NSOpenPanel 选择的文件会失去访问权,
+            // bookmark 允许跨会话还原访问权限。
             privateKeyPath = url.path
+            let bookmark = try? url.bookmarkData(
+                options: .withSecurityScope,
+                includingResourceValuesForKeys: nil,
+                relativeTo: nil
+            )
+            privateKeyBookmark = bookmark
+            testStatus = .untested  // 换了私钥,之前的测试结果作废
         }
     }
 
@@ -238,7 +253,7 @@ struct ConnectionFormView: View {
 
 #Preview {
     ConnectionFormView(
-        onSave: { _, _, _ in },
+        onSave: { _, _, _, _ in },
         onTest: { _, _, _ in .passed }
     )
 }

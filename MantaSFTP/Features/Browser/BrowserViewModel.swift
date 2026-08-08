@@ -27,6 +27,15 @@ final class BrowserViewModel {
         self.session = session
         self.currentPath = initialPath ?? "/"
         self.navigationStack = []
+        self.errorMessage = nil
+    }
+
+    /// 连接失败时设置错误(显示在右侧,持久)。
+    func setConnectionError(_ message: String) {
+        isLoading = false
+        errorMessage = message
+        entries = []
+        session = nil
     }
 
     /// 加载当前目录的文件列表。取消之前的加载任务防竞态。

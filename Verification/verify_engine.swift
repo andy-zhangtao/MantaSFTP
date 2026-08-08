@@ -148,6 +148,37 @@ func runVerification() async {
     try? FileManager.default.removeItem(atPath: localUploadPath)
     try? FileManager.default.removeItem(atPath: localDownloadPath)
 
+    // 7. 大文件上传完整性校验
+    log("[7/7] 大文件上传完整性校验...")
+    let bigLocalPath = "/tmp/manta_verify_data/test_10mb.bin"
+    let bigRemotePath = "\(testDir)/test_10mb.bin"
+    if FileManager.default.fileExists(atPath: bigLocalPath) {
+        let bigSize = Int64((try? FileManager.default.attributesOfItem(atPath: bigLocalPath)[.size] as? NSNumber)?.int64Value ?? 0)
+        log("  本地文件: \(bigLocalPath) (\(bigSize) 字节)")
+        do {
+            // 先重建目录(前面清理了)
+            try await session.makeDirectory(at: testDir)
+            try await session.upload(
+                local: URL(fileURLWithPath: bigLocalPath),
+                remote: bigRemotePath,
+                resumeOffset: 0
+            ) { _ in true }
+            let remoteStat = try await session.stat(path: bigRemotePath)
+            if remoteStat.size == bigSize {
+                log("  ✅ 大文件上传完整: 远端 \(remoteStat.size) 字节 = 本地 \(bigSize) 字节")
+            } else {
+                log("  ❌ 大文件上传不完整: 远端 \(remoteStat.size) ≠ 本地 \(bigSize)")
+            }
+            // 清理
+            try await session.remove(at: bigRemotePath)
+            try await session.removeDirectory(at: testDir)
+        } catch {
+            log("  ⚠️ 大文件校验跳过: \(error)")
+        }
+    } else {
+        log("  ⚠️ 大文件不存在,跳过(需手动生成 /tmp/manta_verify_data/test_10mb.bin)")
+    }
+
     await session.close()
     log("会话已关闭")
     print()

@@ -67,6 +67,34 @@ public struct Credentials {
         "\(connectionID).passphrase"
     }
 
+    // MARK: - Private Key Security-Scoped Bookmark
+
+    /// 保存私钥文件的 security-scoped bookmark(base64 存 Keychain)。
+    /// 沙盒下 App 重启后 NSOpenPanel 选择的文件失去访问权,
+    /// 必须用 bookmark 还原 URL 才能跨会话访问。
+    public static func savePrivateKeyBookmark(_ bookmarkData: Data, for connectionID: String) {
+        let base64 = bookmarkData.base64EncodedString()
+        saveKeychainItem(account: privateKeyBookmarkAccount(for: connectionID), value: base64)
+    }
+
+    /// 读取私钥的 security-scoped bookmark。
+    public static func loadPrivateKeyBookmark(for connectionID: String) -> Data? {
+        guard let base64 = loadKeychainItem(account: privateKeyBookmarkAccount(for: connectionID)) else {
+            return nil
+        }
+        return Data(base64Encoded: base64)
+    }
+
+    /// 删除私钥 bookmark。
+    public static func deletePrivateKeyBookmark(for connectionID: String) {
+        deleteKeychainItem(account: privateKeyBookmarkAccount(for: connectionID))
+    }
+
+    /// bookmark 的 Keychain 账户名。
+    private static func privateKeyBookmarkAccount(for connectionID: String) -> String {
+        "\(connectionID).privateKeyBookmark"
+    }
+
     // MARK: - Keychain 底层操作
 
     /// 通用:从 Keychain 读取一个字符串。

@@ -227,24 +227,37 @@ public final class SFTPSession: @unchecked Sendable {
                 break
             }
 
-            let bytesWritten: ssize_t = try await bridge.performThrowing {
-                data.withUnsafeBytes { (rawBuf: UnsafeRawBufferPointer) -> ssize_t in
-                    guard let base = rawBuf.baseAddress else { return 0 }
-                    return libssh2_sftp_write(handle, base.assumingMemoryBound(to: CChar.self), data.count)
+            // 写入一块数据。libssh2_sftp_write 可能部分写入(短写),
+            // 必须循环处理:seek 回退未写入部分,重试直到整块写完。
+            var dataOffset = 0
+            while dataOffset < data.count {
+                let bytesWritten: ssize_t = try await bridge.performThrowing {
+                    data.withUnsafeBytes { (rawBuf: UnsafeRawBufferPointer) -> ssize_t in
+                        guard let base = rawBuf.baseAddress else { return 0 }
+                        let start = base.advanced(by: dataOffset)
+                        let remaining = data.count - dataOffset
+                        return libssh2_sftp_write(handle, start.assumingMemoryBound(to: CChar.self), remaining)
+                    }
                 }
+
+                if bytesWritten < 0 {
+                    sftpLogger.error("upload: write failed at chunk=\(chunkCount) offset=\(dataOffset) rc=\(bytesWritten)")
+                    throw SFTPError.writeFailed("写入失败 (rc=\(bytesWritten))")
+                }
+                if bytesWritten == 0 {
+                    sftpLogger.error("upload: write returned 0 bytes (possible error)")
+                    throw SFTPError.writeFailed("写入返回 0 字节")
+                }
+
+                dataOffset += Int(bytesWritten)
+                totalSent += Int64(bytesWritten)
             }
 
-            if bytesWritten < 0 {
-                sftpLogger.error("upload: write failed at chunk=\(chunkCount) rc=\(bytesWritten)")
-                throw SFTPError.writeFailed("写入失败 (rc=\(bytesWritten))")
-            }
-
-            totalSent += Int64(bytesWritten)
             chunkCount += 1
 
             // 每 10 块打一次日志(避免日志过多)
             if chunkCount % 10 == 0 {
-                sftpLogger.info("upload: chunk=\(chunkCount) written=\(bytesWritten) totalSent=\(totalSent)")
+                sftpLogger.info("upload: chunk=\(chunkCount) written=\(data.count) totalSent=\(totalSent)")
             }
 
             let shouldContinue = progress(totalSent)
@@ -263,7 +276,15 @@ public final class SFTPSession: @unchecked Sendable {
             }
         }
 
-        sftpLogger.info("upload: loop done, totalSent=\(totalSent) chunks=\(chunkCount), closing handle")
+        // 上传完整性校验:确认实际传输字节数等于本地文件大小
+        let localSize = Int64((try? FileHandle(forReadingFrom: local).seekToEnd()) ?? 0)
+        sftpLogger.info("upload: loop done, totalSent=\(totalSent) localSize=\(localSize) chunks=\(chunkCount), closing handle")
+        if totalSent < localSize {
+            sftpLogger.error("upload: INCOMPLETE totalSent=\(totalSent) < localSize=\(localSize)")
+            // 关闭句柄后抛错
+            await bridge.perform { libssh2_sftp_close_handle(handle) }
+            throw SFTPError.writeFailed("上传不完整: 已传 \(totalSent)/\(localSize) 字节")
+        }
 
         // 同步关闭句柄
         await bridge.perform { libssh2_sftp_close_handle(handle) }
