@@ -82,6 +82,7 @@ public final class AppState {
     public func removeConnection(_ id: String) {
         Credentials.deletePassword(for: id)
         Credentials.deletePassphrase(for: id)
+        Credentials.deletePrivateKeyBookmark(for: id)
 
         if let profile = connections.first(where: { $0.id == id }) {
             let identity = SSHSessionPool.Identity(host: profile.host, port: profile.port, user: profile.user)
@@ -106,7 +107,7 @@ public final class AppState {
         let passphrase = Credentials.loadPassphrase(for: connectionID)
         let credentials = Credentials(
             password: password,
-            privateKeyPath: profile.privateKeyPath,
+            privateKeyPath: resolvePrivateKeyPath(for: profile),
             passphrase: passphrase
         )
 
@@ -116,6 +117,34 @@ public final class AppState {
             hostKeyConfirmation: hostKeyConfirmationHandler
         )
         return session
+    }
+
+    /// 解析私钥路径:优先用 security-scoped bookmark 还原的路径。
+    /// 沙盒下 App 重启后 NSOpenPanel 选择的文件失去访问权,
+    /// bookmark 还原 + startAccessingSecurityScopedResource 恢复访问。
+    /// 返回 nil 表示无法访问(调用方会报认证失败)。
+    private func resolvePrivateKeyPath(for profile: ConnectionProfile) -> String? {
+        guard profile.authMethod == .publicKey else { return nil }
+        guard let path = profile.privateKeyPath else { return nil }
+
+        // 尝试用 bookmark 还原 URL
+        if let bookmarkData = Credentials.loadPrivateKeyBookmark(for: profile.id) {
+            var isStale = false
+            if let url = try? URL(
+                resolvingBookmarkData: bookmarkData,
+                options: .withSecurityScope,
+                relativeTo: nil,
+                bookmarkDataIsStale: &isStale
+            ) {
+                // 获取安全作用域访问权(保持到 App 生命周期结束,
+                // 连接池复用的会话后续还需要访问)
+                _ = url.startAccessingSecurityScopedResource()
+                return url.path
+            }
+        }
+
+        // 无 bookmark 或还原失败:退回原始路径(可能无权限,认证会失败)
+        return path
     }
 
     /// 测试连接(不保存,只验证能否连上)。
@@ -130,7 +159,7 @@ public final class AppState {
     ) async {
         let credentials = Credentials(
             password: password,
-            privateKeyPath: profile.privateKeyPath,
+            privateKeyPath: resolvePrivateKeyPath(for: profile),
             passphrase: passphrase
         )
 

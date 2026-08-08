@@ -121,10 +121,11 @@ struct ConnectionsView: View {
 
     private var newConnectionSheet: some View {
         ConnectionFormView(
-            onSave: { profile, password, passphrase in
+            onSave: { profile, password, passphrase, keyBookmark in
                 state.addConnection(profile)
                 if let pw = password { Credentials.savePassword(pw, for: profile.id) }
                 if let pp = passphrase { Credentials.savePassphrase(pp, for: profile.id) }
+                if let bm = keyBookmark { Credentials.savePrivateKeyBookmark(bm, for: profile.id) }
                 withAnimation(Animations.spring) {
                     state.activeConnectionID = profile.id
                 }
@@ -139,10 +140,11 @@ struct ConnectionsView: View {
 
     private func editConnectionSheet(for profile: ConnectionProfile) -> some View {
         ConnectionFormView(
-            onSave: { updatedProfile, password, passphrase in
+            onSave: { updatedProfile, password, passphrase, keyBookmark in
                 state.updateConnection(updatedProfile)
                 if let pw = password { Credentials.savePassword(pw, for: updatedProfile.id) }
                 if let pp = passphrase { Credentials.savePassphrase(pp, for: updatedProfile.id) }
+                if let bm = keyBookmark { Credentials.savePrivateKeyBookmark(bm, for: updatedProfile.id) }
             },
             onTest: { testProfile, password, passphrase in
                 await state.testConnection(profile: testProfile, password: password, passphrase: passphrase)
