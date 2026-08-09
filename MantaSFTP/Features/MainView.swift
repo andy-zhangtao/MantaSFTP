@@ -23,14 +23,20 @@ struct MainView: View {
             if let connectionID = state.activeConnectionID,
                let connection = state.connections.first(where: { $0.id == connectionID }) {
                 BrowserView(connection: connection)
+                    // .id 强制按连接重建(修复切换连接时旧文件列表残留)
+                    // .transition 连接切换平滑过渡(Reduce Motion 下自动降级)
+                    .id(connectionID)
+                    .transition(Animations.transition)
             } else {
-                ContentUnavailableView(
-                    "选择一个连接",
+                EmptyStateView(
                     systemImage: "server.rack",
-                    description: Text("从左侧选择或新建一个 SFTP 连接")
+                    title: "选择一个连接",
+                    description: "从左侧选择或新建一个 SFTP 连接"
                 )
+                .transition(.opacity)
             }
         }
+        .animation(Animations.spring, value: state.activeConnectionID)
         .safeAreaInset(edge: .bottom) {
             TransferPanelView()
         }
@@ -126,8 +132,8 @@ private struct ErrorToastView: View {
             Button("关闭", action: onDismiss)
                 .buttonStyle(.borderless)
         }
-        .padding(12)
-        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 10))
+        .padding(Theme.Spacing.comfortable)
+        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: Theme.CornerRadius.large))
         .shadow(radius: 4)
     }
 }

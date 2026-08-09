@@ -19,6 +19,13 @@ enum Theme {
         static let loose: CGFloat = 20
     }
 
+    /// 圆角节奏。
+    enum CornerRadius {
+        static let small: CGFloat = 6
+        static let medium: CGFloat = 8
+        static let large: CGFloat = 10
+    }
+
     /// 字体层级。
     enum Typography {
         static let sidebarLabel = Font.headline

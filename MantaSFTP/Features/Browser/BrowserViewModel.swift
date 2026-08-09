@@ -17,6 +17,15 @@ final class BrowserViewModel {
     var isLoading = false
     var errorMessage: String?
 
+    /// 当前选中条目(macOS 惯例:单击选中;双击或 Enter 进入)。
+    /// 用 Set 支持 ⌘/⇧ 多选;放在 VM 里便于"前往"命令菜单直接访问。
+    var selectedEntryIDs: Set<RemoteEntry.ID> = []
+
+    /// 当前选中的文件(非目录),用于下载按钮与批量下载。
+    var selectedFiles: [RemoteEntry] {
+        entries.filter { selectedEntryIDs.contains($0.id) && !$0.isDirectory }
+    }
+
     private var session: SFTPSession?
     private var navigationStack: [String] = []
     /// 当前加载任务(取消旧的防竞态)。
@@ -75,6 +84,28 @@ final class BrowserViewModel {
             return
         }
         currentPath = previous
+        Task { await loadCurrent() }
+    }
+
+    /// 前往上级目录(⌘↑):始终走路径父级,不依赖历史栈。
+    func goToParent() {
+        guard let parent = SFTPPath.parent(of: currentPath) else { return }
+        navigationStack.append(currentPath)
+        currentPath = parent
+        Task { await loadCurrent() }
+    }
+
+    /// 进入当前选中的目录(Enter/命令菜单)。多选时按列表顺序取第一个选中的目录。
+    func enterSelectedDirectory() {
+        guard let entry = entries.first(where: { selectedEntryIDs.contains($0.id) && $0.isDirectory }) else { return }
+        enterDirectory(entry)
+        selectedEntryIDs = []
+    }
+
+    /// 直接跳转到指定路径(面包屑/⌘L 路径栏)。清空历史栈,从新路径开始。
+    func navigate(to path: String) {
+        navigationStack = []
+        currentPath = SFTPPath.normalize(path)
         Task { await loadCurrent() }
     }
 

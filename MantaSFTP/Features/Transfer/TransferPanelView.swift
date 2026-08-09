@@ -20,6 +20,14 @@ struct TransferPanelView: View {
     @Environment(AppState.self) private var state
     @State private var isCollapsed = false
 
+    /// 速率格式化(行内与聚合共用,同 BrowserView 的 sizeFormatter 风格)。
+    fileprivate static let rateFormatter: ByteCountFormatter = {
+        let f = ByteCountFormatter()
+        f.allowedUnits = [.useKB, .useMB, .useGB]
+        f.countStyle = .file
+        return f
+    }()
+
     var body: some View {
         VStack(spacing: 0) {
             // 面板标题栏
@@ -34,6 +42,26 @@ struct TransferPanelView: View {
                     Text("\(activeCount) 个进行中")
                         .foregroundStyle(.secondary)
                         .font(.caption)
+                        .transition(.opacity)
+                }
+                // 聚合速率(进度可见性:传输中的总吞吐一目了然)
+                let runningJobs = state.transferQueue.jobs.filter { $0.phase == .running }
+                let upSpeed = runningJobs.filter { $0.direction == .upload }.reduce(0.0) { $0 + $1.speed }
+                let downSpeed = runningJobs.filter { $0.direction == .download }.reduce(0.0) { $0 + $1.speed }
+                if upSpeed > 0 || downSpeed > 0 {
+                    Text(aggregateSpeedText(up: upSpeed, down: downSpeed))
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .monospacedDigit()
+                        .transition(.opacity)
+                }
+                // 全部完成反馈(纯派生状态,无定时器;新任务入队或清除后自然消失)
+                if !state.transferQueue.jobs.isEmpty,
+                   state.transferQueue.jobs.allSatisfy({ $0.phase == .done || $0.phase == .cancelled }) {
+                    Label("全部完成", systemImage: "checkmark.circle.fill")
+                        .font(.caption)
+                        .foregroundStyle(.green)
+                        .symbolEffect(.bounce)
                         .transition(.opacity)
                 }
                 Button {
@@ -54,8 +82,8 @@ struct TransferPanelView: View {
                     .foregroundStyle(.secondary)
                 }
             }
-            .padding(.horizontal)
-            .padding(.vertical, 6)
+            .padding(.horizontal, Theme.Spacing.comfortable)
+            .padding(.vertical, Theme.Spacing.tight)
             .background(.bar)
 
             if !isCollapsed {
@@ -66,7 +94,7 @@ struct TransferPanelView: View {
                     Text("没有传输任务")
                         .foregroundStyle(.secondary)
                         .font(.caption)
-                        .padding(.vertical, 12)
+                        .padding(.vertical, Theme.Spacing.comfortable)
                         .transition(.opacity)
                 } else {
                     ScrollView {
@@ -78,7 +106,7 @@ struct TransferPanelView: View {
                                     )
                             }
                         }
-                        .padding(4)
+                        .padding(Theme.Spacing.tight)
                     }
                     .frame(maxHeight: 180)
                     .transition(.opacity)
@@ -87,6 +115,20 @@ struct TransferPanelView: View {
         }
         .animation(Animations.spring, value: isCollapsed)
         .animation(Animations.listAnimation, value: state.transferQueue.jobs.count)
+    }
+
+    // MARK: - 聚合速率
+
+    /// 聚合速率文本:"↑ 3.2 MB/s · ↓ 5.1 MB/s",无流量的一侧省略。
+    private func aggregateSpeedText(up: Double, down: Double) -> String {
+        var parts: [String] = []
+        if up > 0 { parts.append("↑ \(rateString(up))") }
+        if down > 0 { parts.append("↓ \(rateString(down))") }
+        return parts.joined(separator: " · ")
+    }
+
+    private func rateString(_ bytesPerSecond: Double) -> String {
+        Self.rateFormatter.string(fromByteCount: Int64(bytesPerSecond)) + "/s"
     }
 }
 
@@ -127,19 +169,27 @@ private struct TransferRowView: View {
                         .monospacedDigit()
                         .animation(nil, value: job.transferredBytes)
                 }
+
+                // 速率 + 剩余时间(进度可见性:等待可预期,心流关键)
+                if job.phase == .running, job.speed > 0 {
+                    Text(speedText)
+                        .font(.caption2)
+                        .foregroundStyle(.secondary)
+                        .monospacedDigit()
+                }
             }
 
             statusView
         }
-        .padding(.horizontal, 8)
-        .padding(.vertical, 6)
+        .padding(.horizontal, Theme.Spacing.standard)
+        .padding(.vertical, Theme.Spacing.tight)
         // 失败高亮:红色背景 + 边框,醒目提示
         .background(
-            RoundedRectangle(cornerRadius: 6)
+            RoundedRectangle(cornerRadius: Theme.CornerRadius.small)
                 .fill(job.phase == .failed ? Color.red.opacity(0.12) : Color.clear)
         )
         .overlay(
-            RoundedRectangle(cornerRadius: 6)
+            RoundedRectangle(cornerRadius: Theme.CornerRadius.small)
                 .stroke(job.phase == .failed ? Color.red.opacity(0.5) : Color.clear, lineWidth: 1)
         )
         .animation(Animations.spring, value: job.phase)
@@ -148,6 +198,24 @@ private struct TransferRowView: View {
     private var progress: Double {
         guard job.totalBytes > 0 else { return 0 }
         return Double(job.transferredBytes) / Double(job.totalBytes)
+    }
+
+    /// 速率与剩余时间文本:"12.3 MB/s · 剩余 2 分 15 秒"。
+    private var speedText: String {
+        var text = TransferPanelView.rateFormatter.string(fromByteCount: Int64(job.speed)) + "/s"
+        if job.eta > 0 {
+            text += " · 剩余 \(Self.etaString(job.eta))"
+        }
+        return text
+    }
+
+    /// 剩余时间文本(时分秒)。
+    private static func etaString(_ seconds: TimeInterval) -> String {
+        let total = Int(seconds.rounded())
+        if total < 60 { return "\(total) 秒" }
+        let minutes = total / 60
+        if minutes < 60 { return "\(minutes) 分 \(total % 60) 秒" }
+        return "\(minutes / 60) 小时 \(minutes % 60) 分"
     }
 
     @ViewBuilder
