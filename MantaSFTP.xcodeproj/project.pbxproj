@@ -25,6 +25,7 @@
 		5093B40CA67A79F09D96A52C /* ProgressSamplerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 095E6A1D3628686BE6F93651 /* ProgressSamplerTests.swift */; };
 		5D0042473B387215FC59E1DD /* libssh2.xcframework in Resources */ = {isa = PBXBuildFile; fileRef = BE591B1BCBB31DA95FDB3957 /* libssh2.xcframework */; };
 		694C507FE5806154418CC804 /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEFED68E2328E4DFA29041CF /* Theme.swift */; };
+		5B0A7C2D4E6F8192A3B4C5D6 /* EmptyStateView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7C8D9E0F1A2B3C4D5E6F7081 /* EmptyStateView.swift */; };
 		6A21E6ADC5015030BB9EAE08 /* AppState.swift in Sources */ = {isa = PBXBuildFile; fileRef = D5DD77F0059F0D60C905C771 /* AppState.swift */; };
 		72037C67063D15F43063C8DE /* BrowserViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7730605EAADC305C0297F65D /* BrowserViewModel.swift */; };
 		7641F8D780E36B41B8302D4F /* TransferScheduler.swift in Sources */ = {isa = PBXBuildFile; fileRef = 79D133003A78967BC014393B /* TransferScheduler.swift */; };
@@ -109,6 +110,7 @@
 		F0C5DF1B7EF35ACCF7A9736A /* TransferQueue.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TransferQueue.swift; sourceTree = "<group>"; };
 		F40EF90DA2AE4F40B7777E97 /* SFTPAttributes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SFTPAttributes.swift; sourceTree = "<group>"; };
 		FEFED68E2328E4DFA29041CF /* Theme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Theme.swift; sourceTree = "<group>"; };
+		7C8D9E0F1A2B3C4D5E6F7081 /* EmptyStateView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EmptyStateView.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -307,6 +309,7 @@
 			children = (
 				AF427D2A5FBBE2B5A47D2565 /* Animations.swift */,
 				FEFED68E2328E4DFA29041CF /* Theme.swift */,
+				7C8D9E0F1A2B3C4D5E6F7081 /* EmptyStateView.swift */,
 				CBC69CC4B469A448F8819410 /* Components */,
 			);
 			path = UI;
@@ -448,6 +451,7 @@
 				F374DDD2E792971664A77873 /* SFTPSession.swift in Sources */,
 				F6AD71C59F65B507F197C96E /* SSHSessionPool.swift in Sources */,
 				694C507FE5806154418CC804 /* Theme.swift in Sources */,
+				5B0A7C2D4E6F8192A3B4C5D6 /* EmptyStateView.swift in Sources */,
 				92F74AD75B3FE75B90F2AD29 /* TransferExecutor.swift in Sources */,
 				437A3079B64460FA9673EB2B /* TransferJob.swift in Sources */,
 				971C2CA9A531914B043F9D73 /* TransferPanelView.swift in Sources */,

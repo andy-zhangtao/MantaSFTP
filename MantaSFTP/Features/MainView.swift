@@ -24,10 +24,10 @@ struct MainView: View {
                let connection = state.connections.first(where: { $0.id == connectionID }) {
                 BrowserView(connection: connection)
             } else {
-                ContentUnavailableView(
-                    "选择一个连接",
+                EmptyStateView(
                     systemImage: "server.rack",
-                    description: Text("从左侧选择或新建一个 SFTP 连接")
+                    title: "选择一个连接",
+                    description: "从左侧选择或新建一个 SFTP 连接"
                 )
             }
         }
@@ -126,8 +126,8 @@ private struct ErrorToastView: View {
             Button("关闭", action: onDismiss)
                 .buttonStyle(.borderless)
         }
-        .padding(12)
-        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 10))
+        .padding(Theme.Spacing.comfortable)
+        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: Theme.CornerRadius.large))
         .shadow(radius: 4)
     }
 }

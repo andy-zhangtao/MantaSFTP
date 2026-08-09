@@ -23,6 +23,9 @@ struct BrowserView: View {
     @State private var viewModel = BrowserViewModel()
     @State private var showingUploadPicker = false
     @State private var isDropTargeted = false
+    @State private var isEditingPath = false
+    @State private var pathDraft = ""
+    @FocusState private var pathFieldFocused: Bool
 
     let connection: ConnectionProfile
 
@@ -64,6 +67,13 @@ struct BrowserView: View {
                 }
                 .width(100)
 
+                TableColumn("权限") { entry in
+                    Text(entry.permissions)
+                        .font(.system(.caption, design: .monospaced))
+                        .foregroundStyle(.secondary)
+                }
+                .width(90)
+
                 TableColumn("修改时间") { entry in
                     Text(entry.mtime, style: .date)
                         .foregroundStyle(.secondary)
@@ -83,17 +93,19 @@ struct BrowserView: View {
             }
             .overlay {
                 if !viewModel.isLoading, let error = viewModel.errorMessage {
-                    ContentUnavailableView(
-                        "加载失败",
+                    EmptyStateView(
                         systemImage: "exclamationmark.triangle",
-                        description: Text(error)
+                        title: "加载失败",
+                        description: error,
+                        actionTitle: "重试",
+                        action: { viewModel.refresh() }
                     )
                     .transition(.opacity)
                 } else if !viewModel.isLoading, viewModel.entries.isEmpty {
-                    ContentUnavailableView(
-                        "空目录",
+                    EmptyStateView(
                         systemImage: "folder",
-                        description: Text("此目录没有文件,拖入文件可上传")
+                        title: "空目录",
+                        description: "此目录没有文件,拖入文件可上传"
                     )
                     .transition(.opacity)
                 }
@@ -106,6 +118,16 @@ struct BrowserView: View {
             \.browserFocus,
             BrowserFocusState(viewModel: viewModel, selection: viewModel.selectedEntryID)
         )
+        // ⌘L 聚焦路径编辑(隐藏按钮:窗口级快捷键)
+        .overlay(alignment: .topTrailing) {
+            Button("前往路径") {
+                startPathEditing()
+            }
+            .keyboardShortcut("l", modifiers: .command)
+            .opacity(0)
+            .accessibilityHidden(true)
+        }
+        .navigationTitle(connection.name)
         // id 组合 connection.id + connectionAttempt:
         // 点击"连接"按钮时 connectionAttempt 变化,强制重新 setupSession
         .task(id: "\(connection.id)#\(state.connectionAttempt)") {
@@ -169,6 +191,11 @@ struct BrowserView: View {
 
     private var browserToolbar: some View {
         HStack(spacing: 8) {
+            // 服务器身份芯片:状态点(绿=已连,红=连接失败)+ user@host
+            identityChip
+
+            Divider().frame(height: 14)
+
             Button {
                 withAnimation(Animations.spring) {
                     viewModel.goBack()
@@ -178,11 +205,20 @@ struct BrowserView: View {
             }
             .disabled(viewModel.currentPath == "/")
 
-            Text(viewModel.currentPath)
-                .font(.system(.body, design: .monospaced))
-                .lineLimit(1)
-                .truncationMode(.middle)
-                .foregroundStyle(.secondary)
+            // 路径区:面包屑导航;⌘L 切换为直接输入
+            if isEditingPath {
+                pathEditor
+            } else {
+                breadcrumbBar
+
+                Button {
+                    startPathEditing()
+                } label: {
+                    Image(systemName: "pencil")
+                }
+                .buttonStyle(.borderless)
+                .help("前往路径(⌘L)")
+            }
 
             Spacer()
 
@@ -215,6 +251,98 @@ struct BrowserView: View {
         .padding(.horizontal, Theme.Spacing.comfortable)
         .padding(.vertical, Theme.Spacing.standard)
         .background(.bar)
+    }
+
+    // MARK: - 路径栏
+
+    /// 服务器身份芯片:user@host + 连接状态点。
+    private var identityChip: some View {
+        HStack(spacing: 5) {
+            Circle()
+                .fill(viewModel.errorMessage == nil ? Color.green : Color.red)
+                .frame(width: 7, height: 7)
+            Text("\(connection.user)@\(connection.host)")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+        }
+        .padding(.horizontal, Theme.Spacing.standard)
+        .padding(.vertical, 3)
+        .background(Capsule().fill(Color.secondary.opacity(0.10)))
+        .help("\(connection.name)(\(connection.host):\(connection.port))")
+    }
+
+    /// 面包屑导航:点击任意段直达(心流:长路径免层层双击)。
+    private var breadcrumbBar: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 2) {
+                // 根目录
+                Button {
+                    withAnimation(Animations.spring) {
+                        viewModel.navigate(to: "/")
+                    }
+                } label: {
+                    Text("/")
+                        .foregroundStyle(viewModel.currentPath == "/" ? Color.secondary : Color.accentColor)
+                }
+                .buttonStyle(.plain)
+
+                let crumbs = viewModel.breadcrumbs
+                ForEach(Array(crumbs.enumerated()), id: \.offset) { index, component in
+                    Text("/")
+                        .foregroundStyle(.tertiary)
+                    Button {
+                        let target = crumbs[0...index].reduce("/") {
+                            SFTPPath.join(parent: $0, component: $1)
+                        }
+                        withAnimation(Animations.spring) {
+                            viewModel.navigate(to: target)
+                        }
+                    } label: {
+                        Text(component)
+                            .foregroundStyle(index == crumbs.count - 1 ? Color.secondary : Color.accentColor)
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+            .font(.system(.body, design: .monospaced))
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    /// ⌘L 路径编辑:直接输入绝对路径,Enter 跳转,Esc 还原。
+    private var pathEditor: some View {
+        TextField("路径", text: $pathDraft)
+            .textFieldStyle(.roundedBorder)
+            .font(.system(.body, design: .monospaced))
+            .frame(maxWidth: 400)
+            .focused($pathFieldFocused)
+            .onSubmit {
+                submitPathDraft()
+            }
+            .onExitCommand {
+                cancelPathEditing()
+            }
+    }
+
+    private func startPathEditing() {
+        pathDraft = viewModel.currentPath
+        isEditingPath = true
+        pathFieldFocused = true
+    }
+
+    private func submitPathDraft() {
+        let trimmed = pathDraft.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !trimmed.isEmpty {
+            withAnimation(Animations.spring) {
+                viewModel.navigate(to: trimmed)
+            }
+        }
+        isEditingPath = false
+    }
+
+    private func cancelPathEditing() {
+        isEditingPath = false
+        pathDraft = ""
     }
 
     // MARK: - 操作

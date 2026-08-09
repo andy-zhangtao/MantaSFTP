@@ -64,8 +64,8 @@ struct ConnectionsView: View {
                 }
                 .buttonStyle(.borderedProminent)
                 .controlSize(.large)
-                .padding(.horizontal, 12)
-                .padding(.bottom, 8)
+                .padding(.horizontal, Theme.Spacing.comfortable)
+                .padding(.bottom, Theme.Spacing.standard)
                 .transition(.move(edge: .bottom).combined(with: .opacity))
             } else {
                 Text("选择一个节点或新建连接")
@@ -93,10 +93,12 @@ struct ConnectionsView: View {
         }
         .overlay {
             if state.connections.isEmpty {
-                ContentUnavailableView(
-                    "还没有连接",
+                EmptyStateView(
                     systemImage: "server.rack",
-                    description: Text("点 + 新建一个 SFTP 连接")
+                    title: "还没有连接",
+                    description: "点 + 新建一个 SFTP 连接",
+                    actionTitle: "新建连接",
+                    action: { showingForm = true }
                 )
                 .transition(.opacity)
             }
