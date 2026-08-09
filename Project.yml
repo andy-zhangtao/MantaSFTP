@@ -38,7 +38,7 @@ targets:
         CFBundleDisplayName: MantaSFTP
         LSMinimumSystemVersion: "14.0"
         SUEnableAutomaticUpdates: true
-        SUFeedURL: https://github.com/andy-zhangtao/MantaSFTP/releases/download/v0.1.0/appcast.xml
+        SUFeedURL: https://raw.githubusercontent.com/andy-zhangtao/MantaSFTP/main/appcast.xml
         SUPublicEDKey: "qDlTe1g4869kmvGFETwQwO5qbVFNEo2r4Y2WrNrqFvk="
     settings:
       base:

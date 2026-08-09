@@ -25,7 +25,7 @@
 	<key>SUEnableAutomaticUpdates</key>
 	<true/>
 	<key>SUFeedURL</key>
-	<string>https://github.com/andy-zhangtao/MantaSFTP/releases/download/v0.1.0/appcast.xml</string>
+	<string>https://raw.githubusercontent.com/andy-zhangtao/MantaSFTP/main/appcast.xml</string>
 	<key>SUPublicEDKey</key>
 	<string>qDlTe1g4869kmvGFETwQwO5qbVFNEo2r4Y2WrNrqFvk=</string>
 </dict>
