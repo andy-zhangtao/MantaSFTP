@@ -118,4 +118,32 @@ final class TransferJobTests: XCTestCase {
                                    remotePath: "/r/x", totalBytes: 500)
         XCTAssertEqual(download.direction, .download)
     }
+
+    // MARK: - 速率与 ETA(P0-3)
+
+    func testSmoothedRateFirstSampleUsesInstant() {
+        XCTAssertEqual(TransferJob.smoothedRate(0, instant: 1024), 1024,
+                       "首次采样直接用瞬时值")
+    }
+
+    func testSmoothedRateBlendsOldAndNew() {
+        // 0.7 * 1000 + 0.3 * 2000 = 1300
+        XCTAssertEqual(TransferJob.smoothedRate(1000, instant: 2000), 1300, accuracy: 0.001,
+                       "EMA 平滑:70% 旧值 + 30% 新值")
+    }
+
+    func testRemainingTime() {
+        XCTAssertEqual(TransferJob.remainingTime(transferred: 500, total: 1000, speed: 100),
+                       5, accuracy: 0.001)
+        XCTAssertEqual(TransferJob.remainingTime(transferred: 0, total: 1000, speed: 200),
+                       5, accuracy: 0.001)
+    }
+
+    func testRemainingTimeZeroWhenSpeedInvalidOrComplete() {
+        XCTAssertEqual(TransferJob.remainingTime(transferred: 500, total: 1000, speed: 0), 0,
+                       "速率未知不估算")
+        XCTAssertEqual(TransferJob.remainingTime(transferred: 1000, total: 1000, speed: 100), 0,
+                       "已传完不估算")
+        XCTAssertEqual(TransferJob.remainingTime(transferred: 500, total: 500, speed: 100), 0)
+    }
 }

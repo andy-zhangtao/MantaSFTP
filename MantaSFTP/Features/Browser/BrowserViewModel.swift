@@ -17,6 +17,10 @@ final class BrowserViewModel {
     var isLoading = false
     var errorMessage: String?
 
+    /// 当前选中条目(macOS 惯例:单击选中;双击或 Enter 进入)。
+    /// 放在 VM 里便于"前往"命令菜单直接访问。
+    var selectedEntryID: RemoteEntry.ID?
+
     private var session: SFTPSession?
     private var navigationStack: [String] = []
     /// 当前加载任务(取消旧的防竞态)。
@@ -75,6 +79,30 @@ final class BrowserViewModel {
             return
         }
         currentPath = previous
+        Task { await loadCurrent() }
+    }
+
+    /// 前往上级目录(⌘↑):始终走路径父级,不依赖历史栈。
+    func goToParent() {
+        guard let parent = SFTPPath.parent(of: currentPath) else { return }
+        navigationStack.append(currentPath)
+        currentPath = parent
+        Task { await loadCurrent() }
+    }
+
+    /// 进入当前选中的目录(Enter/命令菜单)。非目录或未选中时无操作。
+    func enterSelectedDirectory() {
+        guard let id = selectedEntryID,
+              let entry = entries.first(where: { $0.id == id }),
+              entry.isDirectory else { return }
+        enterDirectory(entry)
+        selectedEntryID = nil
+    }
+
+    /// 直接跳转到指定路径(面包屑/⌘L 路径栏)。清空历史栈,从新路径开始。
+    func navigate(to path: String) {
+        navigationStack = []
+        currentPath = SFTPPath.normalize(path)
         Task { await loadCurrent() }
     }
 

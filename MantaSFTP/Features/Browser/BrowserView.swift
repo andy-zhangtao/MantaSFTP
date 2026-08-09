@@ -21,7 +21,6 @@ private let browserLogger = Logger(subsystem: "io.manta.sftp", category: "Browse
 struct BrowserView: View {
     @Environment(AppState.self) private var state
     @State private var viewModel = BrowserViewModel()
-    @State private var selectedEntryID: String?
     @State private var showingUploadPicker = false
     @State private var isDropTargeted = false
 
@@ -36,10 +35,11 @@ struct BrowserView: View {
     }()
 
     var body: some View {
+        @Bindable var viewModel = viewModel
         VStack(spacing: 0) {
             browserToolbar
 
-            Table(viewModel.entries, selection: $selectedEntryID) {
+            Table(viewModel.entries, selection: $viewModel.selectedEntryID) {
                 TableColumn("") { entry in
                     Image(systemName: entry.isDirectory ? "folder" : "doc")
                         .foregroundStyle(entry.isDirectory ? Color.accentColor : Color.secondary)
@@ -49,6 +49,12 @@ struct BrowserView: View {
                 TableColumn("名称") { entry in
                     Text(entry.name)
                         .fontWeight(entry.isDirectory ? .medium : .regular)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .contentShape(Rectangle())
+                        // macOS 惯例:单击选中由 Table 处理,双击进入目录
+                        .onTapGesture(count: 2) {
+                            enter(entry)
+                        }
                 }
 
                 TableColumn("大小") { entry in
@@ -64,45 +70,42 @@ struct BrowserView: View {
                 }
                 .width(150)
             }
-            .onChange(of: selectedEntryID) { _, newID in
-                if let id = newID,
-                   let entry = viewModel.entries.first(where: { $0.id == id }),
-                   entry.isDirectory {
-                    withAnimation(Animations.spring) {
-                        viewModel.enterDirectory(entry)
-                    }
-                    selectedEntryID = nil
-                }
-            }
             .onDrop(of: [.fileURL], isTargeted: $isDropTargeted) { providers in
                 handleDrop(providers)
                 return true
             }
             .background(isDropTargeted ? Color.accentColor.opacity(0.1) : Color.clear)
-        }
-        .overlay {
-            if viewModel.isLoading {
-                ProgressView("加载中...")
+            // 切目录时保留旧列表就地加载,仅轻微变暗(心流:不打断上下文)
+            .opacity(viewModel.isLoading && !viewModel.entries.isEmpty ? 0.6 : 1)
+            .animation(Animations.spring, value: viewModel.isLoading)
+            .overlay(alignment: .top) {
+                loadingIndicator
+            }
+            .overlay {
+                if !viewModel.isLoading, let error = viewModel.errorMessage {
+                    ContentUnavailableView(
+                        "加载失败",
+                        systemImage: "exclamationmark.triangle",
+                        description: Text(error)
+                    )
                     .transition(.opacity)
-            } else if let error = viewModel.errorMessage {
-                ContentUnavailableView(
-                    "加载失败",
-                    systemImage: "exclamationmark.triangle",
-                    description: Text(error)
-                )
-                .transition(.opacity)
-            } else if viewModel.entries.isEmpty {
-                ContentUnavailableView(
-                    "空目录",
-                    systemImage: "folder",
-                    description: Text("此目录没有文件,拖入文件可上传")
-                )
-                .transition(.opacity)
+                } else if !viewModel.isLoading, viewModel.entries.isEmpty {
+                    ContentUnavailableView(
+                        "空目录",
+                        systemImage: "folder",
+                        description: Text("此目录没有文件,拖入文件可上传")
+                    )
+                    .transition(.opacity)
+                }
             }
         }
         .animation(Animations.spring, value: viewModel.currentPath)
         .animation(Animations.spring, value: isDropTargeted)
-        .animation(Animations.spring, value: viewModel.isLoading)
+        // 暴露给"前往"命令菜单(选中变化时 Equatable 触发菜单刷新)
+        .focusedSceneValue(
+            \.browserFocus,
+            BrowserFocusState(viewModel: viewModel, selection: viewModel.selectedEntryID)
+        )
         // id 组合 connection.id + connectionAttempt:
         // 点击"连接"按钮时 connectionAttempt 变化,强制重新 setupSession
         .task(id: "\(connection.id)#\(state.connectionAttempt)") {
@@ -118,6 +121,48 @@ struct BrowserView: View {
                 state.errorToast = AppState.ErrorToast(message: "选择文件失败: \(error.localizedDescription)")
             }
         }
+    }
+
+    // MARK: - 加载指示
+
+    /// 加载指示(心流:切换目录时保持旧列表可见)。
+    /// - 首次加载(entries 为空):骨架行占位,不闪全屏转圈;
+    /// - 切换目录(entries 非空):顶部细进度条,旧列表变暗就地更新。
+    @ViewBuilder
+    private var loadingIndicator: some View {
+        if viewModel.isLoading {
+            if viewModel.entries.isEmpty {
+                skeletonView
+                    .transition(.opacity)
+            } else {
+                ProgressView()
+                    .controlSize(.small)
+                    .frame(maxWidth: .infinity)
+                    .padding(.top, Theme.Spacing.tight)
+                    .transition(.opacity)
+            }
+        }
+    }
+
+    /// 首次加载骨架行(与表格列大致对齐的灰色占位)。
+    private var skeletonView: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            ForEach(0..<5, id: \.self) { index in
+                HStack(spacing: Theme.Spacing.standard) {
+                    RoundedRectangle(cornerRadius: 3)
+                        .fill(Color.secondary.opacity(0.22))
+                        .frame(width: 14, height: 14)
+                    RoundedRectangle(cornerRadius: 3)
+                        .fill(Color.secondary.opacity(index % 3 == 0 ? 0.16 : 0.10))
+                        .frame(width: CGFloat(140 + (index % 3) * 70), height: 12)
+                }
+                .padding(.horizontal, Theme.Spacing.loose)
+                .padding(.vertical, 9)
+            }
+            Spacer()
+        }
+        .padding(.top, Theme.Spacing.standard)
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     // MARK: - 工具栏
@@ -157,7 +202,7 @@ struct BrowserView: View {
                 Label("上传", systemImage: "arrow.up.circle")
             }
 
-            if let id = selectedEntryID,
+            if let id = viewModel.selectedEntryID,
                let entry = viewModel.entries.first(where: { $0.id == id }),
                !entry.isDirectory {
                 Button {
@@ -167,12 +212,22 @@ struct BrowserView: View {
                 }
             }
         }
-        .padding(.horizontal)
-        .padding(.vertical, 8)
+        .padding(.horizontal, Theme.Spacing.comfortable)
+        .padding(.vertical, Theme.Spacing.standard)
         .background(.bar)
     }
 
     // MARK: - 操作
+
+    /// 双击进入目录(macOS 惯例:单击选中,双击/Enter 进入)。
+    private func enter(_ entry: RemoteEntry) {
+        guard entry.isDirectory else { return }
+        withAnimation(Animations.spring) {
+            viewModel.enterDirectory(entry)
+        }
+        // 进入后清空选中,避免旧目录的选中态残留
+        viewModel.selectedEntryID = nil
+    }
 
     private func setupSession() async {
         browserLogger.info("setupSession: connecting to \(connection.name) (\(connection.host):\(connection.port)) defaultPath=\(connection.defaultRemotePath ?? "nil")")

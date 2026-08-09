@@ -35,11 +35,20 @@ public final class TransferJob: Identifiable {
     public var error: String?
     public var resumeToken: ResumeToken?
 
+    /// 实时速率(bytes/s,EMA 平滑,15Hz 采样)。仅 running 状态有效。
+    public var speed: Double = 0
+    /// 预计剩余秒数。0 表示暂无法估算(速率未知或已传完)。
+    public var eta: TimeInterval = 0
+
     /// 暂停挂起点。
     private var pauseCont: CheckedContinuation<Void, Never>?
 
     /// 进度采样器:高频回调 -> 15Hz 低频写 transferredBytes。
     private let sampler = ProgressSampler(interval: 1.0 / 15.0)
+
+    /// 速率差分计时的上次采样点。
+    private var lastSampleBytes: Int64 = 0
+    private var lastSampleTime: TimeInterval = 0
 
     public init(direction: Direction, localURL: URL, remotePath: String, totalBytes: Int64) {
         self.direction = direction
@@ -51,11 +60,38 @@ public final class TransferJob: Identifiable {
     // MARK: - 进度采样
 
     /// 启动进度采样。在 TransferExecutor 执行前调用。
+    /// 采样回调里顺带做差分计时:速率 + ETA(EMA 平滑,约 0.5s 时间窗)。
     @MainActor
     public func startSampling() {
+        lastSampleBytes = 0
+        lastSampleTime = 0
         sampler.start { [weak self] value in
-            self?.transferredBytes = value
+            guard let self else { return }
+            let now = ProcessInfo.processInfo.systemUptime
+            if self.lastSampleTime > 0 {
+                let dt = now - self.lastSampleTime
+                let delta = value - self.lastSampleBytes
+                if dt > 0, delta >= 0 {
+                    let instant = Double(delta) / dt
+                    self.speed = Self.smoothedRate(self.speed, instant: instant)
+                }
+            }
+            self.lastSampleBytes = value
+            self.lastSampleTime = now
+            self.transferredBytes = value
+            self.eta = Self.remainingTime(transferred: value, total: self.totalBytes, speed: self.speed)
         }
+    }
+
+    /// 速率 EMA 平滑:首次用瞬时值,之后 70% 旧值 + 30% 新值。
+    static func smoothedRate(_ current: Double, instant: Double) -> Double {
+        current <= 0 ? instant : current * 0.7 + instant * 0.3
+    }
+
+    /// 剩余时间(秒):速率无效或已传完时返回 0(无法估算)。
+    static func remainingTime(transferred: Int64, total: Int64, speed: Double) -> TimeInterval {
+        guard speed > 0, total > transferred else { return 0 }
+        return Double(total - transferred) / speed
     }
 
     /// 停止进度采样。在传输完成/取消/失败后调用。
