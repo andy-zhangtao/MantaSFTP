@@ -53,7 +53,7 @@ struct MantaSFTPApp: App {
 /// 用结构体而非直接暴露 VM:选中变化时 Equatable 差异触发命令菜单刷新。
 struct BrowserFocusState: Equatable {
     let viewModel: BrowserViewModel
-    let selection: RemoteEntry.ID?
+    let selection: Set<RemoteEntry.ID>
 
     static func == (lhs: BrowserFocusState, rhs: BrowserFocusState) -> Bool {
         lhs.viewModel === rhs.viewModel && lhs.selection == rhs.selection
@@ -87,7 +87,7 @@ private struct BrowserNavigationCommands: Commands {
                 }
             }
             .keyboardShortcut(.return, modifiers: [])
-            .disabled(focus?.selection == nil)
+            .disabled(focus?.selection.isEmpty ?? true)
 
             Button("上级目录") {
                 withAnimation(Animations.spring) {

@@ -42,7 +42,7 @@ struct BrowserView: View {
         VStack(spacing: 0) {
             browserToolbar
 
-            Table(viewModel.entries, selection: $viewModel.selectedEntryID) {
+            Table(viewModel.entries, selection: $viewModel.selectedEntryIDs) {
                 TableColumn("") { entry in
                     Image(systemName: entry.isDirectory ? "folder" : "doc")
                         .foregroundStyle(entry.isDirectory ? Color.accentColor : Color.secondary)
@@ -57,6 +57,13 @@ struct BrowserView: View {
                         // macOS 惯例:单击选中由 Table 处理,双击进入目录
                         .onTapGesture(count: 2) {
                             enter(entry)
+                        }
+                        .contextMenu {
+                            if !entry.isDirectory {
+                                Button("下载到…") {
+                                    showDownloadPanel(for: entry)
+                                }
+                            }
                         }
                 }
 
@@ -116,7 +123,7 @@ struct BrowserView: View {
         // 暴露给"前往"命令菜单(选中变化时 Equatable 触发菜单刷新)
         .focusedSceneValue(
             \.browserFocus,
-            BrowserFocusState(viewModel: viewModel, selection: viewModel.selectedEntryID)
+            BrowserFocusState(viewModel: viewModel, selection: viewModel.selectedEntryIDs)
         )
         // ⌘L 聚焦路径编辑(隐藏按钮:窗口级快捷键)
         .overlay(alignment: .topTrailing) {
@@ -238,13 +245,15 @@ struct BrowserView: View {
                 Label("上传", systemImage: "arrow.up.circle")
             }
 
-            if let id = viewModel.selectedEntryID,
-               let entry = viewModel.entries.first(where: { $0.id == id }),
-               !entry.isDirectory {
+            // 下载:选中文件 ≥1 时可用(多选显示数量)
+            if !viewModel.selectedFiles.isEmpty {
                 Button {
-                    showDownloadPanel(for: entry)
+                    showDownloadPanel()
                 } label: {
-                    Label("下载", systemImage: "arrow.down.circle")
+                    Label(
+                        viewModel.selectedFiles.count > 1 ? "下载 (\(viewModel.selectedFiles.count))" : "下载",
+                        systemImage: "arrow.down.circle"
+                    )
                 }
             }
         }
@@ -354,7 +363,7 @@ struct BrowserView: View {
             viewModel.enterDirectory(entry)
         }
         // 进入后清空选中,避免旧目录的选中态残留
-        viewModel.selectedEntryID = nil
+        viewModel.selectedEntryIDs = []
     }
 
     private func setupSession() async {
@@ -442,17 +451,51 @@ struct BrowserView: View {
         }
     }
 
+    /// 下载入口:
+    /// - 单个文件:NSSavePanel 选保存位置;
+    /// - 多文件:NSOpenPanel 选目录,批量入队(队列 4 并发调度)。
+    private func showDownloadPanel() {
+        let files = viewModel.selectedFiles
+        guard !files.isEmpty else { return }
+
+        if files.count == 1, let entry = files.first {
+            let panel = NSSavePanel()
+            panel.nameFieldStringValue = entry.name
+            panel.canCreateDirectories = true
+            if panel.runModal() == .OK, let url = panel.url {
+                enqueueDownload(entry, to: url)
+            }
+        } else {
+            let panel = NSOpenPanel()
+            panel.title = "选择下载目录"
+            panel.canChooseDirectories = true
+            panel.canChooseFiles = false
+            panel.canCreateDirectories = true
+            panel.allowsMultipleSelection = false
+            if panel.runModal() == .OK, let dir = panel.url {
+                for entry in files {
+                    enqueueDownload(entry, to: dir.appendingPathComponent(entry.name))
+                }
+            }
+        }
+    }
+
+    /// 单个文件下载(右键菜单)。
     private func showDownloadPanel(for entry: RemoteEntry) {
         let panel = NSSavePanel()
         panel.nameFieldStringValue = entry.name
         panel.canCreateDirectories = true
         if panel.runModal() == .OK, let url = panel.url {
-            let job = TransferExecutor.createDownloadJob(
-                remotePath: entry.path, localURL: url, fileSize: entry.size
-            )
-            withAnimation(Animations.listAnimation) {
-                state.transferQueue.enqueue(job)
-            }
+            enqueueDownload(entry, to: url)
+        }
+    }
+
+    private func enqueueDownload(_ entry: RemoteEntry, to url: URL) {
+        let job = TransferExecutor.createDownloadJob(
+            remotePath: entry.path, localURL: url, fileSize: entry.size
+        )
+        withAnimation(Animations.listAnimation) {
+            state.transferQueue.enqueue(job)
         }
     }
 }

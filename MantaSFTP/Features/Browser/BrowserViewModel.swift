@@ -18,8 +18,13 @@ final class BrowserViewModel {
     var errorMessage: String?
 
     /// 当前选中条目(macOS 惯例:单击选中;双击或 Enter 进入)。
-    /// 放在 VM 里便于"前往"命令菜单直接访问。
-    var selectedEntryID: RemoteEntry.ID?
+    /// 用 Set 支持 ⌘/⇧ 多选;放在 VM 里便于"前往"命令菜单直接访问。
+    var selectedEntryIDs: Set<RemoteEntry.ID> = []
+
+    /// 当前选中的文件(非目录),用于下载按钮与批量下载。
+    var selectedFiles: [RemoteEntry] {
+        entries.filter { selectedEntryIDs.contains($0.id) && !$0.isDirectory }
+    }
 
     private var session: SFTPSession?
     private var navigationStack: [String] = []
@@ -90,13 +95,11 @@ final class BrowserViewModel {
         Task { await loadCurrent() }
     }
 
-    /// 进入当前选中的目录(Enter/命令菜单)。非目录或未选中时无操作。
+    /// 进入当前选中的目录(Enter/命令菜单)。多选时按列表顺序取第一个选中的目录。
     func enterSelectedDirectory() {
-        guard let id = selectedEntryID,
-              let entry = entries.first(where: { $0.id == id }),
-              entry.isDirectory else { return }
+        guard let entry = entries.first(where: { selectedEntryIDs.contains($0.id) && $0.isDirectory }) else { return }
         enterDirectory(entry)
-        selectedEntryID = nil
+        selectedEntryIDs = []
     }
 
     /// 直接跳转到指定路径(面包屑/⌘L 路径栏)。清空历史栈,从新路径开始。

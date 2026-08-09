@@ -55,6 +55,15 @@ struct TransferPanelView: View {
                         .monospacedDigit()
                         .transition(.opacity)
                 }
+                // 全部完成反馈(纯派生状态,无定时器;新任务入队或清除后自然消失)
+                if !state.transferQueue.jobs.isEmpty,
+                   state.transferQueue.jobs.allSatisfy({ $0.phase == .done || $0.phase == .cancelled }) {
+                    Label("全部完成", systemImage: "checkmark.circle.fill")
+                        .font(.caption)
+                        .foregroundStyle(.green)
+                        .symbolEffect(.bounce)
+                        .transition(.opacity)
+                }
                 Button {
                     withAnimation(Animations.spring) { isCollapsed.toggle() }
                 } label: {
